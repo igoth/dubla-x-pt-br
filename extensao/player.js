@@ -1,12 +1,26 @@
 (() => {
   const VIDEO = /\.(mp4|m4v|webm|mkv|mov)$/i;
   const SUBTITLE = /\.(srt|vtt)$/i;
+  const SAVE_EVERY = 5000;
+  const SEEN = 0.9;
+  const BACK = 3;
   const order = new Intl.Collator("pt-BR", { numeric: true, sensitivity: "base" }).compare;
   const $ = (id) => document.getElementById(id);
   const stem = (name) => name.replace(/\.[^.]+$/, "");
+  const count = (n, one, many) => n + " " + (n === 1 ? one : many);
+  const pathOf = (lesson) => (lesson.video.webkitRelativePath || lesson.video.name).split("/").slice(1).join("/");
+  const clock = (time) => {
+    const s = Math.floor(time);
+    const m = Math.floor(s / 60);
+    return (m >= 60 ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0");
+  };
   let lessons = [];
   let current = -1;
   let playing = 0;
+  let picks = 0;
+  let course = "";
+  let memory = { aula: "", tempo: 0, vistas: [] };
+  let saved = 0;
 
   function languageOf(tag) {
     if (/(^|[ ._-])(pt|por|portuguese|portugu[eê]s)([ ._-]|$)/i.test(tag)) return "pt";
@@ -57,12 +71,69 @@
       const item = Object.assign(document.createElement("button"), { textContent: stem(lesson.video.name) });
       item.title = lesson.subtitles.length ? "Legenda: " + lesson.subtitles[0].file.name : "Sem legenda: não dá para dublar";
       item.classList.toggle("sem", !lesson.subtitles.length);
-      item.addEventListener("click", () => play(index, 0, 0));
+      item.classList.toggle("vista", memory.vistas.includes(pathOf(lesson)));
+      item.addEventListener("click", () => {
+        const resume = pathOf(lesson) === memory.aula && !item.classList.contains("vista");
+        play(index, 0, resume ? Math.max(0, memory.tempo - BACK) : 0);
+      });
       nav.appendChild(item);
       lesson.item = item;
     });
+    summary();
+  }
+
+  function summary() {
+    if (!lessons.length) {
+      $("resumo").textContent = "Nenhum vídeo nesta pasta.";
+      return;
+    }
     const dubbable = lessons.filter((lesson) => lesson.subtitles.length).length;
-    $("resumo").textContent = lessons.length ? lessons.length + " aulas, " + dubbable + " com legenda" : "Nenhum vídeo nesta pasta.";
+    const seen = lessons.filter((lesson) => memory.vistas.includes(pathOf(lesson))).length;
+    $("resumo").textContent = count(lessons.length, "aula", "aulas") + ", " + dubbable + " com legenda, " + count(seen, "vista", "vistas");
+  }
+
+  function save(lesson, time) {
+    if (!course) return;
+    saved = Date.now();
+    Object.assign(memory, { aula: pathOf(lesson), tempo: Math.floor(time), total: lessons.length, quando: saved });
+    chrome.storage.local.set({ ["curso:" + course]: memory });
+  }
+
+  function remember(lesson, video) {
+    if (video.duration && video.currentTime >= video.duration * SEEN) markSeen(lesson);
+    save(lesson, video.currentTime);
+  }
+
+  function flush() {
+    const video = $("tela").querySelector("video");
+    if (video && lessons[current]) remember(lessons[current], video);
+  }
+
+  function markSeen(lesson) {
+    if (memory.vistas.includes(pathOf(lesson))) return;
+    memory.vistas.push(pathOf(lesson));
+    lesson.item.classList.add("vista");
+    summary();
+  }
+
+  function showRecent() {
+    chrome.storage.local.get(null, (all) => {
+      const recent = Object.keys(all).filter((name) => name.startsWith("curso:") && all[name].aula)
+        .map((name) => Object.assign({ name: name.slice(6) }, all[name]))
+        .sort((a, b) => b.quando - a.quando).slice(0, 10);
+      if (!recent.length || lessons.length) return;
+      const nav = $("aulas");
+      nav.appendChild(Object.assign(document.createElement("h3"), { textContent: "Continue de onde parou" }));
+      for (const entry of recent) {
+        const item = Object.assign(document.createElement("button"), { className: "recente", title: "Escolha a pasta deste curso para continuar" });
+        const day = new Date(entry.quando).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+        const where = stem(entry.aula.split("/").pop()) + " · " + clock(entry.tempo) + " · " + entry.vistas.length + " de " + entry.total + " vistas · " + day;
+        item.append(Object.assign(document.createElement("strong"), { textContent: entry.name }), document.createElement("br"),
+          Object.assign(document.createElement("small"), { textContent: where }));
+        item.addEventListener("click", () => $("pasta").click());
+        nav.appendChild(item);
+      }
+    });
   }
 
   const free = (video) => [video, ...video.querySelectorAll("track")].forEach((node) => URL.revokeObjectURL(node.src));
@@ -89,12 +160,14 @@
     return clean.startsWith("WEBVTT") ? clean : "WEBVTT\n\n" + clean.replace(/(\d+:\d\d:\d\d),(\d\d\d)/g, "$1.$2");
   }
 
-  async function play(index, choice, start) {
+  async function play(index, choice, start, autoplay = true) {
     const lesson = lessons[index];
     if (!lesson) return;
+    flush();
     const token = ++playing;
     if (lessons[current]) lessons[current].item.classList.remove("atual");
     current = index;
+    summary();
     lesson.item.classList.add("atual");
     lesson.item.scrollIntoView({ block: "nearest" });
     $("titulo").textContent = stem(lesson.video.name);
@@ -103,7 +176,7 @@
     lesson.subtitles.forEach((sub, i) => select.add(new Option((sub.tag || "sem idioma") + " (" + sub.file.name.split(".").pop() + ")", String(i))));
     select.value = String(choice);
     select.disabled = lesson.subtitles.length < 2;
-    const video = Object.assign(document.createElement("video"), { controls: true, autoplay: true, src: URL.createObjectURL(lesson.video) });
+    const video = Object.assign(document.createElement("video"), { controls: true, autoplay: autoplay, src: URL.createObjectURL(lesson.video) });
     const sub = lesson.subtitles[choice];
     if (sub) {
       const track = Object.assign(document.createElement("track"), { kind: "subtitles", srclang: sub.lang, label: sub.tag || "sem idioma" });
@@ -112,23 +185,44 @@
     }
     if (token !== playing) return free(video);
     if (start) video.addEventListener("loadedmetadata", () => { video.currentTime = start; }, { once: true });
-    video.addEventListener("ended", () => play(index + 1, 0, 0));
+    video.addEventListener("timeupdate", () => {
+      if (token === playing && !video.paused && Date.now() - saved >= SAVE_EVERY) remember(lesson, video);
+    });
+    video.addEventListener("pause", () => {
+      if (token === playing) remember(lesson, video);
+    });
+    video.addEventListener("ended", () => {
+      if (token === playing) play(index + 1, 0, 0);
+    });
     unload();
     $("tela").appendChild(video);
   }
 
   $("pasta").addEventListener("change", (event) => {
+    const files = Array.from(event.target.files);
+    const pick = ++picks;
+    flush();
     playing++;
     unload();
     $("titulo").textContent = "";
     $("legenda").textContent = "";
     $("legenda").disabled = true;
-    lessons = lessonsOf(Array.from(event.target.files));
+    course = files.length ? (files[0].webkitRelativePath || "").split("/")[0] : "";
+    lessons = lessonsOf(files);
     current = -1;
-    render();
+    chrome.storage.local.get({ ["curso:" + course]: null }, (stored) => {
+      if (pick !== picks) return;
+      memory = Object.assign({ aula: "", tempo: 0, vistas: [] }, stored["curso:" + course]);
+      render();
+      const last = lessons.findIndex((lesson) => pathOf(lesson) === memory.aula);
+      if (last < 0) return;
+      play(last, 0, Math.max(0, memory.tempo - BACK), false);
+      $("resumo").textContent += " · você parou em " + clock(memory.tempo) + " de " + stem(lessons[last].video.name);
+    });
   });
   $("legenda").addEventListener("change", (event) => {
     const video = $("tela").querySelector("video");
-    play(current, Number(event.target.value), video ? video.currentTime : 0);
+    play(current, Number(event.target.value), video ? video.currentTime : 0, !video || !video.paused);
   });
+  showRecent();
 })();

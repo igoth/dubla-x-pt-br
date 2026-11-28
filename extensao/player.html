@@ -16,6 +16,11 @@ nav button{display:block;width:100%;text-align:left;font:inherit;color:inherit;b
 nav button:hover{background:#2d2f31}
 nav button.atual{background:#3e4143}
 nav button.sem{opacity:.45}
+nav button::before{content:"";display:inline-block;width:1.4em;color:#7bd88f}
+nav button.vista::before{content:"✓"}
+nav button.recente{padding:8px 16px}
+nav button.recente::before{content:none}
+nav small{opacity:.7}
 section{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding:16px}
 #tela{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;border-radius:8px}
 video{max-width:100%;max-height:100%}

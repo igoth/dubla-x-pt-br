@@ -89,7 +89,9 @@ Para cursos que já estão no seu computador, com o vídeo e a legenda (`.srt` o
 3. A lista mostra as aulas por seção, na ordem dos números. Aulas sem legenda ficam apagadas, porque não dá para dublar.
 4. Ligue **Dublar pt-BR** no painel e clique numa aula. Quando ela termina, a próxima começa sozinha.
 
-O vídeo toca direto do disco. A extensão não copia nem grava nada na pasta do curso, e o navegador não deixa ela lembrar a pasta, então escolha a pasta de novo cada vez que abrir essa aba.
+O vídeo toca direto do disco, e a extensão não copia nem grava nada na pasta do curso.
+
+**Onde você parou.** O player guarda, para cada curso, a última aula e o ponto em que você parou, e marca com ✓ as aulas que você já viu, contando como vista a aula que passou de 90%. Ao abrir o player, a lista **Continue de onde parou** mostra os cursos recentes. O navegador não deixa a extensão abrir a pasta sozinha, então escolha a pasta do curso de novo: o player volta para a aula onde você parou, pausada 3 segundos antes do ponto, e é só dar play. Clicar nessa aula também retoma do ponto; clicar numa aula já vista começa do início.
 
 **Qual legenda ela usa.** A legenda precisa ter o nome do vídeo, com ou sem o idioma no fim. Para `aula.mp4`, servem por exemplo `aula.srt`, `aula.en.srt`, `aula_en.srt`, `aula-en.srt` e `aula English.vtt`. Se houver mais de uma, ela prefere a em inglês, depois a sem idioma, depois a em português, depois as outras. O seletor **Legenda**, embaixo do vídeo, troca de legenda sem perder o ponto da aula. Legenda em português é só narrada, sem tradução. Nas outras, o Google descobre o idioma sozinho.
 
@@ -161,7 +163,7 @@ Depois, remova a extensão em `chrome://extensions` e apague a pasta do projeto.
 
 ## Privacidade
 
-O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. As traduções ficam guardadas só no seu computador, em `~/.cache/dubla-x-pt-br/traducoes.jsonl`, e você pode apagar esse arquivo quando quiser. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz. Nas aulas baixadas, o vídeo e a legenda são lidos do disco, e só o texto da legenda sai do computador, como nos sites.
+O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. As traduções ficam guardadas só no seu computador, em `~/.cache/dubla-x-pt-br/traducoes.jsonl`, e você pode apagar esse arquivo quando quiser. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz. Nas aulas baixadas, o vídeo e a legenda são lidos do disco, e só o texto da legenda sai do computador, como nos sites. O progresso dos cursos fica guardado só no navegador.
 
 ## Limitações
 
