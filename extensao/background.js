@@ -34,6 +34,8 @@ async function handle(message) {
   throw new Error("mensagem desconhecida");
 }
 
+chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: chrome.runtime.getURL("player.html") }));
+
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   handle(message).then(reply, (error) => reply({
     error: String((error && error.message) || error),

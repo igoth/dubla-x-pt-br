@@ -7,6 +7,7 @@ Funciona em:
 - **Udemy** (www.udemy.com). A extensão também roda nos endereços `*.udemy.com` da Udemy Business, mas isso não foi testado.
 - **APIsec University** (university.apisec.ai), que usa o player do Wistia.
 - Outros cursos com o player do Wistia, como os feitos no Kajabi, depois de acrescentar o endereço do site (veja [Usar em outro site](#usar-em-outro-site)).
+- **Aulas baixadas no computador**, com a legenda `.srt` ou `.vtt` ao lado do vídeo (veja [Aulas baixadas](#aulas-baixadas)).
 
 A aula precisa ter legenda. A extensão não baixa o vídeo nem mexe nele: ela só lê a legenda e toca o áudio da dublagem.
 
@@ -79,6 +80,21 @@ A dublagem continua ligada nas próximas aulas até você desligar.
 
 **Tela cheia.** O painel não aparece em tela cheia, então ligue a dublagem antes de entrar.
 
+## Aulas baixadas
+
+Para cursos que já estão no seu computador, com o vídeo e a legenda (`.srt` ou `.vtt`) na mesma pasta:
+
+1. Clique no ícone do Dubla-X na barra do navegador. Se ele não aparecer, clique no ícone de extensões (a peça de quebra-cabeça) e fixe o Dubla-X.
+2. Na aba que abrir, clique em **Escolher a pasta do curso** e escolha a pasta do curso inteiro. O Chrome pergunta se pode fazer upload dos arquivos para o site: pode confirmar, porque o "site" é a própria extensão e nada sai do computador.
+3. A lista mostra as aulas por seção, na ordem dos números. Aulas sem legenda ficam apagadas, porque não dá para dublar.
+4. Ligue **Dublar pt-BR** no painel e clique numa aula. Quando ela termina, a próxima começa sozinha.
+
+O vídeo toca direto do disco. A extensão não copia nem grava nada na pasta do curso, e o navegador não deixa ela lembrar a pasta, então escolha a pasta de novo cada vez que abrir essa aba.
+
+**Qual legenda ela usa.** A legenda precisa ter o nome do vídeo, com ou sem o idioma no fim. Para `aula.mp4`, servem por exemplo `aula.srt`, `aula.en.srt`, `aula_en.srt`, `aula-en.srt` e `aula English.vtt`. Se houver mais de uma, ela prefere a em inglês, depois a sem idioma, depois a em português, depois as outras. O seletor **Legenda**, embaixo do vídeo, troca de legenda sem perder o ponto da aula. Legenda em português é só narrada, sem tradução. Nas outras, o Google descobre o idioma sozinho.
+
+**Formatos.** MP4 e WebM tocam no Chrome. MKV e MOV tocam quando o Chrome conhece os codecs do arquivo. Arquivos `.ts` não aparecem na lista, porque o Chrome não toca esse formato. Arquivos e pastas cujo nome começa com ponto, como os `._` que o macOS deixa, ficam de fora.
+
 ## De onde vem a legenda
 
 Na Udemy, a extensão escolhe nesta ordem:
@@ -109,7 +125,7 @@ Se outro curso usa o player do Wistia:
 | dublando · legenda … | Está funcionando. O nome no fim é a legenda usada. |
 | ligue a legenda (CC) do player | Só na Udemy: a extensão não achou a legenda pelo site e vai ler a da tela. Ligue o CC. |
 | este vídeo não tem legenda para dublar | O vídeo não tem legenda, então não dá para dublar. |
-| esta página não tem vídeo | A página aberta não tem vídeo (texto, quiz etc.). |
+| esta página não tem vídeo | A página aberta não tem vídeo (texto, quiz etc.). Nas aulas baixadas, aparece até você escolher uma aula. |
 | servidor desligado: … | O servidor local não está respondendo. Veja abaixo. |
 | o Google limitou as traduções; tento de novo às … | O Google recusou por excesso de pedidos. Não precisa fazer nada: a dublagem tenta de novo sozinha nesse horário, e as frases já traduzidas continuam tocando. |
 | o Google Tradutor não respondeu; tento de novo às … | O Google não respondeu, por exemplo com a internet fora do ar. A dublagem também tenta de novo sozinha. |
@@ -145,7 +161,7 @@ Depois, remova a extensão em `chrome://extensions` e apague a pasta do projeto.
 
 ## Privacidade
 
-O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. As traduções ficam guardadas só no seu computador, em `~/.cache/dubla-x-pt-br/traducoes.jsonl`, e você pode apagar esse arquivo quando quiser. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz.
+O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. As traduções ficam guardadas só no seu computador, em `~/.cache/dubla-x-pt-br/traducoes.jsonl`, e você pode apagar esse arquivo quando quiser. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz. Nas aulas baixadas, o vídeo e a legenda são lidos do disco, e só o texto da legenda sai do computador, como nos sites.
 
 ## Limitações
 
@@ -157,7 +173,7 @@ O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só acei
 ## Arquivos
 
 - `servidor.py`: servidor local que traduz e gera a voz.
-- `extensao/`: a extensão (`manifest.json`, `background.js`, `content.js` e `visibility.js`, que impede o site de pausar o vídeo quando você troca de aba).
+- `extensao/`: a extensão (`manifest.json`, `background.js`, `content.js`, `visibility.js`, que impede o site de pausar o vídeo quando você troca de aba, e `player.html` com `player.js`, o player das aulas baixadas).
 - `instalar.sh`: instala e liga o servidor como serviço do usuário.
 
 ## Licença

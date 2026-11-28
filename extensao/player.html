@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dubla-X · aulas baixadas</title>
+<style>
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:14px/1.4 system-ui,sans-serif;background:#1c1d1f;color:#f1f1f1}
+header{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid #3e4143}
+.pick{background:#a435f0;color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.pick input{display:none}
+#resumo{opacity:.8}
+main{flex:1;display:flex;min-height:0}
+nav{width:400px;flex:none;overflow-y:auto;border-right:1px solid #3e4143;padding:4px 0 80px}
+nav h3{font-size:12px;font-weight:600;text-transform:uppercase;opacity:.6;margin:14px 16px 4px}
+nav button{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:6px 16px;cursor:pointer}
+nav button:hover{background:#2d2f31}
+nav button.atual{background:#3e4143}
+nav button.sem{opacity:.45}
+section{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding:16px}
+#tela{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;border-radius:8px}
+video{max-width:100%;max-height:100%}
+#detalhes{display:flex;align-items:center;justify-content:space-between;gap:16px}
+select{font:inherit;color:inherit;background:#2d2f31;border:1px solid #3e4143;border-radius:6px;padding:3px 6px}
+</style>
+</head>
+<body>
+<header>
+  <label class="pick">Escolher a pasta do curso<input id="pasta" type="file" webkitdirectory></label>
+  <span id="resumo">Escolha a pasta de um curso baixado. Os vídeos tocam daqui mesmo, nada é copiado.</span>
+</header>
+<main>
+  <nav id="aulas"></nav>
+  <section>
+    <div id="tela"></div>
+    <div id="detalhes"><strong id="titulo"></strong><label>Legenda <select id="legenda" disabled></select></label></div>
+  </section>
+</main>
+<script src="player.js"></script>
+<script src="content.js"></script>
+</body>
+</html>
