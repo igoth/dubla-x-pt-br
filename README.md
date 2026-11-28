@@ -35,6 +35,7 @@ Se o Google recusar, o servidor para de pedir por 15 segundos e dobra a espera a
 - Python 3 e ffmpeg
 - edge-tts, instalado com o pipx
 - Google Chrome, Chromium, Brave ou Edge, versão 116 ou mais nova
+- Opcional, para criar a legenda de aulas baixadas que não têm: Whisper, instalado com o pipx
 
 ## Instalação
 
@@ -94,6 +95,32 @@ O vídeo toca direto do disco, e a extensão não copia nem grava nada na pasta 
 **Onde você parou.** O player guarda, para cada curso, a última aula e o ponto em que você parou, e marca com ✓ as aulas que você já viu, contando como vista a aula que passou de 90%. Ao abrir o player, a lista **Continue de onde parou** mostra os cursos recentes. O navegador não deixa a extensão abrir a pasta sozinha, então escolha a pasta do curso de novo: o player volta para a aula onde você parou, pausada 3 segundos antes do ponto, e é só dar play. Clicar nessa aula também retoma do ponto; clicar numa aula já vista começa do início.
 
 **Qual legenda ela usa.** A legenda precisa ter o nome do vídeo, com ou sem o idioma no fim. Para `aula.mp4`, servem por exemplo `aula.srt`, `aula.en.srt`, `aula_en.srt`, `aula-en.srt` e `aula English.vtt`. Se houver mais de uma, ela prefere a em inglês, depois a sem idioma, depois a em português, depois as outras. O seletor **Legenda**, embaixo do vídeo, troca de legenda sem perder o ponto da aula. Legenda em português é só narrada, sem tradução. Nas outras, o Google descobre o idioma sozinho.
+
+### Aulas sem legenda: criar com o Whisper
+
+Se uma aula não tem legenda, o `legendar.py` cria uma com o Whisper, de graça e no seu computador. A legenda nova fica ao lado do vídeo, com o idioma falado no nome (`aula.mp4` ganha `aula.en.srt`), e a dublagem continua sendo feita ao vivo pelo player.
+
+1. Instale o Whisper, só uma vez:
+
+   ```bash
+   pipx install openai-whisper
+   ```
+
+2. Veja quantas aulas estão sem legenda e quanto tempo de vídeo elas somam:
+
+   ```bash
+   python3 ~/dubla-x-pt-br/legendar.py --so-listar "/caminho/do/curso"
+   ```
+
+3. Crie as legendas:
+
+   ```bash
+   python3 ~/dubla-x-pt-br/legendar.py "/caminho/do/curso"
+   ```
+
+Dá para passar a pasta de um curso ou uma pasta com vários cursos. O script usa o modelo `turbo`, que acerta mais e divide a fala em frases. Na primeira vez, ele baixa o modelo (1,5 GB). Numa CPU de 16 núcleos, ele transcreve uns 4 minutos de aula por minuto, e roda com prioridade baixa, então dá para usar o computador ao mesmo tempo. Com `--modelo small` ele fica mais rápido, mas erra mais.
+
+Aulas faladas em português ficam de fora, porque não precisam de dublagem, e as cópias já dubladas (`*.ptbr.mp4`) também. Pode parar com Ctrl+C e rodar de novo depois: as aulas que já ganharam legenda ficam de fora.
 
 **Formatos.** MP4 e WebM tocam no Chrome. MKV e MOV tocam quando o Chrome conhece os codecs do arquivo. Arquivos `.ts` não aparecem na lista, porque o Chrome não toca esse formato. Arquivos e pastas cujo nome começa com ponto, como os `._` que o macOS deixa, ficam de fora.
 
@@ -163,7 +190,7 @@ Depois, remova a extensão em `chrome://extensions` e apague a pasta do projeto.
 
 ## Privacidade
 
-O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. As traduções ficam guardadas só no seu computador, em `~/.cache/dubla-x-pt-br/traducoes.jsonl`, e você pode apagar esse arquivo quando quiser. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz. Nas aulas baixadas, o vídeo e a legenda são lidos do disco, e só o texto da legenda sai do computador, como nos sites. O progresso dos cursos fica guardado só no navegador.
+O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. As traduções ficam guardadas só no seu computador, em `~/.cache/dubla-x-pt-br/traducoes.jsonl`, e você pode apagar esse arquivo quando quiser. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz. Nas aulas baixadas, o vídeo e a legenda são lidos do disco, e só o texto da legenda sai do computador, como nos sites. O progresso dos cursos fica guardado só no navegador. O Whisper roda no seu computador, então o áudio das aulas não sai dele.
 
 ## Limitações
 
@@ -177,6 +204,7 @@ O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só acei
 - `servidor.py`: servidor local que traduz e gera a voz.
 - `extensao/`: a extensão (`manifest.json`, `background.js`, `content.js`, `visibility.js`, que impede o site de pausar o vídeo quando você troca de aba, e `player.html` com `player.js`, o player das aulas baixadas).
 - `instalar.sh`: instala e liga o servidor como serviço do usuário.
+- `legendar.py`: cria com o Whisper a legenda das aulas baixadas que não têm legenda.
 
 ## Licença
 
