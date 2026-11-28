@@ -92,6 +92,8 @@ Para cursos que já estão no seu computador, com o vídeo e a legenda (`.srt` o
 
 O vídeo toca direto do disco, e a extensão não copia nem grava nada na pasta do curso.
 
+**Esconder a lista.** O botão ☰, no canto superior esquerdo, esconde a lista de aulas para o vídeo ficar maior. Clique de novo para mostrar. O player lembra a escolha.
+
 **Onde você parou.** O player guarda, para cada curso, a última aula e o ponto em que você parou, e marca com ✓ as aulas que você já viu, contando como vista a aula que passou de 90%. Ao abrir o player, a lista **Continue de onde parou** mostra os cursos recentes. O navegador não deixa a extensão abrir a pasta sozinha, então escolha a pasta do curso de novo: o player volta para a aula onde você parou, pausada 3 segundos antes do ponto, e é só dar play. Clicar nessa aula também retoma do ponto; clicar numa aula já vista começa do início.
 
 **Qual legenda ela usa.** A legenda precisa ter o nome do vídeo, com ou sem o idioma no fim. Para `aula.mp4`, servem por exemplo `aula.srt`, `aula.en.srt`, `aula_en.srt`, `aula-en.srt` e `aula English.vtt`. Se houver mais de uma, ela prefere a em inglês, depois a sem idioma, depois a em português, depois as outras. O seletor **Legenda**, embaixo do vídeo, troca de legenda sem perder o ponto da aula. Legenda em português é só narrada, sem tradução. Nas outras, o Google descobre o idioma sozinho.

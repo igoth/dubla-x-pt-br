@@ -224,5 +224,12 @@
     const video = $("tela").querySelector("video");
     play(current, Number(event.target.value), video ? video.currentTime : 0, !video || !video.paused);
   });
+  const showList = (show) => {
+    document.body.classList.toggle("sem-lista", !show);
+    $("lista").title = show ? "Esconder a lista de aulas" : "Mostrar a lista de aulas";
+    localStorage.setItem("lista", show ? "mostrar" : "esconder");
+  };
+  $("lista").addEventListener("click", () => showList(document.body.classList.contains("sem-lista")));
+  showList(localStorage.getItem("lista") !== "esconder");
   showRecent();
 })();
