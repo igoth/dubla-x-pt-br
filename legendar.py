@@ -81,6 +81,26 @@ def load_whisper():
     os.execv(python, [python, "-I", os.path.abspath(__file__), *sys.argv[1:]])
 
 
+def sentences(segments):
+    cues = []
+    for segment in segments:
+        words = segment.get("words") or []
+        if not words:
+            cues.append((segment["start"], segment["end"], " ".join(segment["text"].split())))
+            continue
+        current = []
+        for word in words:
+            current.append(word)
+            text = " ".join("".join(w["word"] for w in current).split())
+            seconds = word["end"] - current[0]["start"]
+            if (re.search(r"[.?!][\"')\]]*$", text) and len(text) >= 20) or (text.endswith(",") and (seconds > 12 or len(text) > 180)) or seconds > 25:
+                cues.append((current[0]["start"], word["end"], text))
+                current = []
+        if current:
+            cues.append((current[0]["start"], current[-1]["end"], " ".join("".join(w["word"] for w in current).split())))
+    return [cue for cue in cues if cue[2]]
+
+
 def stamp(seconds):
     ms = round(seconds * 1000)
     return f"{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}"
@@ -145,9 +165,8 @@ def main():
                 continue
         prompt = PROMPTS.get(language)
         result = model.transcribe(audio, language=language, fp16=False, verbose=None, condition_on_previous_text=False,
-                                  initial_prompt=prompt, carry_initial_prompt=bool(prompt))
-        cues = [(s["start"], s["end"], " ".join(s["text"].split())) for s in result["segments"]]
-        cues = [cue for cue in cues if cue[2]]
+                                  initial_prompt=prompt, carry_initial_prompt=bool(prompt), word_timestamps=True)
+        cues = sentences(result["segments"])
         heard += lengths[path]
         spent += time.time() - began
         eta = clock(left * spent / heard) if heard else "?"
