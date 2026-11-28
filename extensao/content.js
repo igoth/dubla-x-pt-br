@@ -358,12 +358,13 @@
     mode = found ? found.mode : UDEMY ? "dom" : "none";
     lang = found ? found.lang : "auto";
     label = found ? found.label : "";
+    if (mode === "none") duck(false);
     if (mode === "api") blocks = buildBlocks(found.cues);
     if (mode === "track") {
       track = found.track;
       refreshTrack();
     }
-    cursor = firstFrom(video ? video.currentTime - 0.5 : 0);
+    cursor = firstFrom(video ? video.currentTime - MAX_LAG : 0);
     watchDom(mode === "dom");
     log("legenda", mode, lang, blocks.length + " falas");
     show();
@@ -451,6 +452,7 @@
     if (video) Object.keys(handlers).forEach((name) => video.addEventListener(name, handlers[name]));
     appliedVolume = null;
     savedVolume = null;
+    if (video && !video.paused && ctx && settings.enabled) ctx.resume();
   }
 
   function findVideo() {
