@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Dublagem pt-BR ao vivo",
+  "version": "0.2.0",
+  "description": "Dubla aulas em português do Brasil, ao vivo, a partir das legendas: Udemy e cursos com player Wistia, como a APIsec University. Precisa do servidor local da dublagem.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.udemy.com/*",
+    "https://*.udemycdn.com/*",
+    "http://127.0.0.1:47231/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.udemy.com/*",
+        "https://university.apisec.ai/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+# Dublagem pt-BR ao vivo
+
+Extensão para o Chrome (e navegadores baseados nele) que dubla aulas em português do Brasil enquanto você assiste. Ela lê a legenda da aula, manda cada fala para um servidor que roda no seu computador e toca a voz traduzida no tempo do vídeo, com o áudio original baixinho por baixo. É grátis: a tradução usa o Google Tradutor e a voz usa as vozes neurais do Microsoft Edge (edge-tts).
+
+Funciona em:
+
+- **Udemy** (www.udemy.com). A extensão também roda nos endereços `*.udemy.com` da Udemy Business, mas isso não foi testado.
+- **APIsec University** (university.apisec.ai), que usa o player do Wistia.
+- Outros cursos com o player do Wistia, como os feitos no Kajabi, depois de acrescentar o endereço do site (veja [Usar em outro site](#usar-em-outro-site)).
+
+A aula precisa ter legenda. A extensão não baixa o vídeo nem mexe nele: ela só lê a legenda e toca o áudio da dublagem.
+
+## Como funciona
+
+```mermaid
+flowchart LR
+  A[Legenda da aula] --> B[Extensão no navegador]
+  B -- texto de cada fala --> C[Servidor local 127.0.0.1:47231]
+  C -- tradução --> D[Google Tradutor]
+  C -- voz --> E[edge-tts]
+  C -- áudio da fala --> B
+  B --> F[Toca no tempo do vídeo e abaixa o som original]
+```
+
+A extensão junta as linhas da legenda em frases, pede o áudio de cada frase com até 40 segundos de antecedência e toca cada uma quando o vídeo chega nela. Se a frase dublada for mais longa que o espaço até a próxima, o servidor acelera a voz em até 1,35 vez. Se mesmo assim ela atrasar, a extensão pede uma versão mais rápida para alcançar o vídeo.
+
+## Requisitos
+
+- Linux com systemd (testado no Ubuntu 26.04)
+- Python 3 e ffmpeg
+- edge-tts, instalado com o pipx
+- Google Chrome, Chromium, Brave ou Edge, versão 116 ou mais nova
+
+## Instalação
+
+1. Instale as dependências:
+
+   ```bash
+   sudo apt install python3 ffmpeg pipx
+   pipx install edge-tts
+   ```
+
+2. Baixe o projeto e instale o servidor como serviço do usuário. Depois disso, ele liga sozinho quando você entra no computador.
+
+   ```bash
+   git clone https://github.com/igoth/dublagem-udemy.git ~/dublagem-udemy
+   cd ~/dublagem-udemy
+   ./instalar.sh
+   ```
+
+3. Carregue a extensão no navegador:
+   1. Abra `chrome://extensions` (no Brave, `brave://extensions`).
+   2. Ligue o **Modo do desenvolvedor**, no canto superior direito.
+   3. Clique em **Carregar sem compactação**.
+   4. Escolha a pasta `extensao` dentro do projeto, por exemplo `/home/<seu-usuário>/dublagem-udemy/extensao`. Na janela de arquivos, Ctrl+L deixa você colar o caminho.
+
+## Como usar
+
+1. Abra uma aula. O painel da dublagem aparece no canto inferior esquerdo.
+2. Clique em **Dublar pt-BR**. O botão fica roxo e o painel mostra qual legenda está sendo usada.
+3. Dê play. A voz em português acompanha o vídeo, e o som original cai para 20%.
+4. Para desligar, clique de novo em **Dublar pt-BR**. O volume original volta ao que era.
+
+A dublagem continua ligada nas próximas aulas até você desligar.
+
+**Ajustes.** A engrenagem ⚙ abre a escolha da **voz** (Antonio, Francisca ou Thalita), o **volume do original** (de 0% a 100%, padrão 20%) e o texto da última frase dublada.
+
+**Mudar o painel de lugar.** Arraste o painel pelo ⠿. Ele lembra a posição.
+
+**Controles do player.** Você pode pausar, voltar, avançar e mudar a velocidade (por exemplo, 1,5x) normalmente, e a dublagem acompanha. Em velocidades maiores, a voz também fica mais rápida.
+
+**Tela cheia.** O painel não aparece em tela cheia, então ligue a dublagem antes de entrar.
+
+## De onde vem a legenda
+
+Na Udemy, a extensão escolhe nesta ordem:
+
+1. legenda em português feita por uma pessoa, lida sem traduzir;
+2. legenda em inglês, traduzida para pt-BR pelo Google;
+3. legenda em português automática da Udemy, que fica por último porque é tradução de máquina em português de Portugal;
+4. qualquer outra legenda, traduzida.
+
+Se a Udemy não entregar nenhuma legenda, a extensão lê a legenda que aparece na tela. Nesse caso, ligue o CC do player.
+
+No Wistia (APIsec e outros), ela usa a legenda em pt-BR se houver, senão a em inglês, senão qualquer outra. Se o vídeo não tiver legenda, o painel avisa e não dubla.
+
+## Usar em outro site
+
+Se outro curso usa o player do Wistia:
+
+1. Abra `extensao/manifest.json`.
+2. Acrescente o endereço do site na lista `"matches"`, por exemplo `"https://cursos.exemplo.com/*"`.
+3. Em `chrome://extensions`, clique em recarregar na extensão e recarregue a página da aula.
+
+## Mensagens do painel
+
+| Mensagem | O que fazer |
+|---|---|
+| desligada | Clique em **Dublar pt-BR**. |
+| procurando a legenda… | Espere um instante enquanto ela busca a legenda da aula. |
+| dublando · legenda … | Está funcionando. O nome no fim é a legenda usada. |
+| ligue a legenda (CC) do player | Só na Udemy: a extensão não achou a legenda pelo site e vai ler a da tela. Ligue o CC. |
+| este vídeo não tem legenda para dublar | O vídeo não tem legenda, então não dá para dublar. |
+| esta página não tem vídeo | A página aberta não tem vídeo (texto, quiz etc.). |
+| servidor desligado: … | O servidor local não está respondendo. Veja abaixo. |
+| erro: … | Outro erro. Veja o registro do servidor. |
+
+## Problemas comuns
+
+- **Servidor desligado.** Ligue com `systemctl --user start dublagem-udemy`. Para ver se ele está rodando: `systemctl --user status dublagem-udemy`.
+- **Ver o que o servidor está fazendo.** Rode `journalctl --user -u dublagem-udemy -f`. Cada linha mostra a duração da fala, quanto ela foi acelerada e o texto.
+- **Ver o tempo de cada fala no navegador.** Abra F12 → Console, escolha o nível **Detalhado** (Verbose) e filtre por `[dublagem]`. Cada linha mostra o atraso da fala em relação ao vídeo.
+- **A voz não sai.** Clique uma vez na página ou no player: o navegador só libera o som depois de um clique.
+- **Mudou algum arquivo da extensão.** Clique em recarregar nela em `chrome://extensions` e recarregue a aula.
+
+## Atualizar
+
+```bash
+cd ~/dublagem-udemy
+git pull
+systemctl --user restart dublagem-udemy
+```
+
+Depois, recarregue a extensão em `chrome://extensions`.
+
+## Desinstalar
+
+```bash
+systemctl --user disable --now dublagem-udemy
+rm ~/.config/systemd/user/dublagem-udemy.service
+```
+
+Depois, remova a extensão em `chrome://extensions` e apague a pasta do projeto.
+
+## Privacidade
+
+O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz.
+
+## Limitações
+
+- Depende de serviços grátis e não oficiais (o tradutor do Google e o edge-tts), que podem mudar ou limitar o uso.
+- Só funciona em aulas com legenda, e a dublagem herda os erros dela: se a legenda automática errou uma palavra, a dublagem erra junto.
+- A primeira fala pode sair 1 a 2 segundos atrasada, enquanto a primeira voz é gerada.
+- Se a Udemy ou o Wistia mudarem o site ou o player, a extensão pode precisar de ajuste.
+
+## Arquivos
+
+- `servidor.py`: servidor local que traduz e gera a voz.
+- `extensao/`: a extensão (`manifest.json`, `background.js` e `content.js`).
+- `instalar.sh`: instala e liga o servidor como serviço do usuário.
