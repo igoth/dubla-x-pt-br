@@ -148,3 +148,7 @@ O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só acei
 - `servidor.py`: servidor local que traduz e gera a voz.
 - `extensao/`: a extensão (`manifest.json`, `background.js` e `content.js`).
 - `instalar.sh`: instala e liga o servidor como serviço do usuário.
+
+## Licença
+
+MIT. Veja o arquivo [LICENSE](LICENSE).
