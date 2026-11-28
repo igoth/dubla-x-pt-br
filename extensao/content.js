@@ -5,6 +5,7 @@
   const MAX_CHARS = 220;
   const MERGE_GAP = 1;
   const PREFETCH = 40;
+  const AHEAD = 50;
   const PARALLEL = 3;
   const MAX_LAG = 4;
   const CAPTION = "[data-purpose='captions-cue-text']";
@@ -46,7 +47,7 @@
       try {
         chrome.runtime.sendMessage(message, (response) => {
           const error = chrome.runtime.lastError ? chrome.runtime.lastError.message : response && response.error;
-          if (error) reject(new Error(error));
+          if (error) reject(Object.assign(new Error(error), { retryAfter: response && response.retryAfter }));
           else resolve(response);
         });
       } catch (error) {
@@ -116,7 +117,7 @@
     const message = String((error && error.message) || error);
     problem = /Failed to fetch|NetworkError|ECONNREFUSED/i.test(message)
       ? "servidor desligado: rode systemctl --user start dubla-x-pt-br"
-      : "erro: " + message;
+      : (error && error.retryAfter ? "" : "erro: ") + message;
     log("erro", message);
     show();
   }
@@ -141,10 +142,12 @@
     const clip = { state: "pending" };
     clips.set(key, clip);
     inflight++;
+    const index = blocks.indexOf(block);
     send({
       type: "speak",
       request: {
-        text: block.text, source: lang, target: "pt", translate: !/^pt/.test(lang), voice: settings.voice,
+        text: block.text, ahead: blocks.slice(index + 1, index + 1 + AHEAD).map((item) => item.text),
+        source: lang, target: "pt", translate: !/^pt/.test(lang), voice: settings.voice,
         rate: "+0%", base_tempo: rate, max_seconds: seconds ? seconds / rate : null,
       },
     })
@@ -157,7 +160,7 @@
       }))
       .catch((error) => {
         clip.state = "error";
-        setTimeout(() => { if (clips.get(key) === clip) clips.delete(key); }, 3000);
+        setTimeout(() => { if (clips.get(key) === clip) clips.delete(key); }, Math.max(3, error.retryAfter || 0) * 1000);
         fail(error);
       })
       .finally(() => { inflight--; });

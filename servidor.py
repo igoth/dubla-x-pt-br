@@ -23,6 +23,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = 47231
 MAX_TEMPO = 1.35
 CACHE_SIZE = 150
+BATCH_CHARS = 8000
+TRANSLATORS = ["https://clients5.google.com/translate_a/t?client=dict-chrome-ex",
+               "https://translate.googleapis.com/translate_a/t?client=gtx"]
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0 Safari/537.36"
+TRANSLATIONS = os.path.expanduser("~/.cache/dubla-x-pt-br/traducoes.jsonl")
 VOICES = ["pt-BR-AntonioNeural", "pt-BR-FranciscaNeural", "pt-BR-ThalitaMultilingualNeural"]
 TRIM = ("silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,areverse,"
         "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.15,areverse")
@@ -30,22 +35,66 @@ TRIM = ("silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,
 os.environ["PATH"] = os.path.expanduser("~/.local/bin") + os.pathsep + os.environ.get("PATH", "")
 cache = collections.OrderedDict()
 cache_lock = threading.Lock()
+translations = {}
+translate_lock = threading.Lock()
+pause = {"until": 0.0, "seconds": 0, "reason": ""}
 
 
-def translate(text, source, target):
-    query = urllib.parse.urlencode({"client": "gtx", "sl": source, "tl": target, "dt": "t", "q": text})
-    error = "resposta vazia"
-    for attempt in range(3):
+class Paused(Exception):
+    def __init__(self, reason, until):
+        super().__init__(f"{reason}; tento de novo às {time.strftime('%H:%M:%S', time.localtime(until))}")
+        self.retry_after = max(1, round(until - time.time()))
+
+
+def google(texts, source, target):
+    body = urllib.parse.urlencode([("sl", source), ("tl", target)] + [("q", text) for text in texts]).encode()
+    errors = []
+    for url in TRANSLATORS:
+        request = urllib.request.Request(url, data=body, headers={
+            "User-Agent": USER_AGENT, "Content-Type": "application/x-www-form-urlencoded;charset=utf-8"})
         try:
-            with urllib.request.urlopen("https://translate.googleapis.com/translate_a/single?" + query, timeout=10) as resp:
+            with urllib.request.urlopen(request, timeout=10) as resp:
                 data = json.load(resp)
-            out = " ".join("".join(part[0] for part in data[0] if part and part[0]).split())
-            if out:
-                return re.sub(r"\b([Pp])alestra(s?)\b", lambda m: ("A" if m.group(1) == "P" else "a") + "ula" + m.group(2), out)
+            out = [item[0] if isinstance(item, list) else item for item in data]
+            if len(out) == len(texts) and all(isinstance(item, str) for item in out):
+                return [" ".join(item.split()) or text for item, text in zip(out, texts)]
+            errors.append(f"{urllib.parse.urlsplit(url).hostname}: resposta inesperada")
         except Exception as exc:
-            error = exc
-        time.sleep(1 + attempt)
-    raise RuntimeError(f"a tradução falhou ({error})")
+            errors.append(f"{urllib.parse.urlsplit(url).hostname}: {exc}")
+    raise RuntimeError("; ".join(errors))
+
+
+def translate(text, ahead, source, target):
+    with translate_lock:
+        if (source, target, text) not in translations and time.time() >= pause["until"]:
+            batch, size = [text], len(text)
+            for item in ahead:
+                if not item or item in batch or (source, target, item) in translations:
+                    continue
+                if size + len(item) > BATCH_CHARS:
+                    break
+                batch.append(item)
+                size += len(item)
+            started = time.time()
+            try:
+                out = google(batch, source, target)
+            except Exception as exc:
+                pause["seconds"] = min(pause["seconds"] * 2 or 15, 600)
+                pause["until"] = time.time() + pause["seconds"]
+                pause["reason"] = "o Google limitou as traduções" if "429" in str(exc) else "o Google Tradutor não respondeu"
+                print(f"{time.strftime('%H:%M:%S')} a tradução falhou, pausa de {pause['seconds']} s: {exc}", flush=True)
+            else:
+                pause["seconds"] = 0
+                print(f"{time.strftime('%H:%M:%S')} traduzi {len(batch)} falas em {time.time() - started:.1f}s", flush=True)
+                os.makedirs(os.path.dirname(TRANSLATIONS), exist_ok=True)
+                with open(TRANSLATIONS, "a", encoding="utf-8") as fh:
+                    for item, result in zip(batch, out):
+                        translations[source, target, item] = result
+                        fh.write(json.dumps([source, target, item, result], ensure_ascii=False) + "\n")
+        if (source, target, text) not in translations:
+            raise Paused(pause["reason"], pause["until"])
+        result = translations[source, target, text]
+    return re.sub(r"\b([Pp])alestra(s?)\b", lambda m: ("A" if m.group(1) == "P" else "a") + "ula" + m.group(2), result)
 
 
 def ffmpeg(src, dst, filt):
@@ -83,6 +132,7 @@ def speak(req):
     rate = str(req.get("rate") or "+0%")
     source = str(req.get("source") or "auto")
     target = str(req.get("target") or "pt")
+    ahead = [" ".join(str(item).split())[:1000] for item in req.get("ahead") or []]
     key = (text, voice, rate, source, target, bool(req.get("translate", True)))
     with cache_lock:
         hit = cache.get(key)
@@ -92,7 +142,7 @@ def speak(req):
         if hit:
             spoken, audio = hit
         else:
-            spoken = translate(text, source, target) if key[-1] else text
+            spoken = translate(text, ahead, source, target) if key[-1] else text
             audio = synthesize(spoken, voice, rate, tmp)
             with cache_lock:
                 cache[key] = (spoken, audio)
@@ -152,6 +202,8 @@ class Handler(BaseHTTPRequestHandler):
         started = time.time()
         try:
             result = speak(json.loads(self.rfile.read(length)))
+        except Paused as exc:
+            return self.reply(503, {"error": str(exc), "retry_after": exc.retry_after})
         except Exception as exc:
             print(f"{time.strftime('%H:%M:%S')} erro: {exc}", flush=True)
             return self.reply(502, {"error": str(exc)})
@@ -172,8 +224,17 @@ def main():
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError as exc:
         sys.exit(f"Não consegui abrir a porta {PORT}: {exc}. O servidor já está rodando?")
+    if os.path.isfile(TRANSLATIONS):
+        with open(TRANSLATIONS, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                try:
+                    source, target, text, result = json.loads(line)
+                    translations[source, target, text] = result
+                except (ValueError, TypeError):
+                    pass
     server.daemon_threads = True
-    print(f"Servidor do Dubla-X em http://127.0.0.1:{PORT} (Ctrl+C para parar)", flush=True)
+    print(f"Servidor do Dubla-X em http://127.0.0.1:{PORT}, com {len(translations)} traduções guardadas "
+          "(Ctrl+C para parar)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

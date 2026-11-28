@@ -24,6 +24,10 @@ flowchart LR
 
 A extensão junta as linhas da legenda em frases, pede o áudio de cada frase com até 40 segundos de antecedência e toca cada uma quando o vídeo chega nela. Se a frase dublada for mais longa que o espaço até a próxima, o servidor acelera a voz em até 1,35 vez. Se mesmo assim ela atrasar, a extensão pede uma versão mais rápida para alcançar o vídeo.
 
+A tradução vai em lotes. Junto com cada frase, a extensão manda as 50 seguintes. Quando uma frase ainda não foi traduzida, o servidor traduz ela e as próximas num pedido só ao Google, com até 8 mil caracteres (uns 4 minutos de aula). Se um endereço do Google falhar, ele tenta outro. As traduções ficam guardadas em `~/.cache/dubla-x-pt-br/traducoes.jsonl`, então rever uma aula não pede nada ao Google.
+
+Se o Google recusar, o servidor para de pedir por 15 segundos e dobra a espera a cada recusa seguida, até 10 minutos. Enquanto isso, as frases já traduzidas continuam tocando, e a extensão espera esse tempo antes de pedir de novo.
+
 ## Requisitos
 
 - Linux com systemd (testado no Ubuntu 26.04)
@@ -103,12 +107,14 @@ Se outro curso usa o player do Wistia:
 | este vídeo não tem legenda para dublar | O vídeo não tem legenda, então não dá para dublar. |
 | esta página não tem vídeo | A página aberta não tem vídeo (texto, quiz etc.). |
 | servidor desligado: … | O servidor local não está respondendo. Veja abaixo. |
+| o Google limitou as traduções; tento de novo às … | O Google recusou por excesso de pedidos. Não precisa fazer nada: a dublagem tenta de novo sozinha nesse horário, e as frases já traduzidas continuam tocando. |
+| o Google Tradutor não respondeu; tento de novo às … | O Google não respondeu, por exemplo com a internet fora do ar. A dublagem também tenta de novo sozinha. |
 | erro: … | Outro erro. Veja o registro do servidor. |
 
 ## Problemas comuns
 
 - **Servidor desligado.** Ligue com `systemctl --user start dubla-x-pt-br`. Para ver se ele está rodando: `systemctl --user status dubla-x-pt-br`.
-- **Ver o que o servidor está fazendo.** Rode `journalctl --user -u dubla-x-pt-br -f`. Cada linha mostra a duração da fala, quanto ela foi acelerada e o texto.
+- **Ver o que o servidor está fazendo.** Rode `journalctl --user -u dubla-x-pt-br -f`. Cada linha mostra a duração da fala, quanto ela foi acelerada e o texto. As linhas `traduzi N falas` são os pedidos ao Google.
 - **Ver o tempo de cada fala no navegador.** Abra F12 → Console, escolha o nível **Detalhado** (Verbose) e filtre por `[dublagem]`. Cada linha mostra o atraso da fala em relação ao vídeo.
 - **A voz não sai.** Clique uma vez na página ou no player: o navegador só libera o som depois de um clique.
 - **Mudou algum arquivo da extensão.** Clique em recarregar nela em `chrome://extensions` e recarregue a aula.
@@ -128,13 +134,14 @@ Depois, recarregue a extensão em `chrome://extensions`.
 ```bash
 systemctl --user disable --now dubla-x-pt-br
 rm ~/.config/systemd/user/dubla-x-pt-br.service
+rm -r ~/.cache/dubla-x-pt-br
 ```
 
 Depois, remova a extensão em `chrome://extensions` e apague a pasta do projeto.
 
 ## Privacidade
 
-O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz.
+O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. As traduções ficam guardadas só no seu computador, em `~/.cache/dubla-x-pt-br/traducoes.jsonl`, e você pode apagar esse arquivo quando quiser. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz.
 
 ## Limitações
 

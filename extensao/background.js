@@ -26,13 +26,18 @@ async function handle(message) {
       body: JSON.stringify(message.request),
     });
     const body = await response.json();
-    if (!response.ok) throw new Error(body.error || "HTTP " + response.status);
+    if (!response.ok) {
+      throw Object.assign(new Error(body.error || "HTTP " + response.status), { retryAfter: body.retry_after });
+    }
     return body;
   }
   throw new Error("mensagem desconhecida");
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
-  handle(message).then(reply, (error) => reply({ error: String((error && error.message) || error) }));
+  handle(message).then(reply, (error) => reply({
+    error: String((error && error.message) || error),
+    retryAfter: error && error.retryAfter,
+  }));
   return true;
 });
