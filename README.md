@@ -151,4 +151,6 @@ O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só acei
 
 ## Licença
 
-MIT. Veja o arquivo [LICENSE](LICENSE).
+GPL-3.0. Copyright (C) 2026 Igor Pascal.
+
+Você pode usar, modificar e distribuir o Dubla-X, inclusive vender. Quem distribuir uma versão modificada precisa publicar o código dela sob a mesma licença. O texto completo está em [LICENSE](LICENSE).
