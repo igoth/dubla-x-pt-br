@@ -1,5 +1,5 @@
 (() => {
-  const DEFAULTS = { enabled: false, voice: "pt-BR-AntonioNeural", origVolume: 0.2, position: null };
+  const DEFAULTS = { enabled: false, voice: "pt-BR-AntonioNeural", origVolume: 0.2, position: null, minimized: false };
   const VOICES = [["pt-BR-AntonioNeural", "Antonio"], ["pt-BR-FranciscaNeural", "Francisca"], ["pt-BR-ThalitaMultilingualNeural", "Thalita"]];
   const MAX_BLOCK = 7;
   const MAX_CHARS = 220;
@@ -111,6 +111,8 @@
     }
     ui.status.textContent = text;
     ui.toggle.classList.toggle("on", settings.enabled);
+    ui.mini.classList.toggle("on", settings.enabled);
+    ui.mini.title = "Dubla-X: " + text + ". Clique para abrir";
   }
 
   function fail(error) {
@@ -480,6 +482,7 @@
   function setEnabled(on) {
     settings.enabled = on;
     chrome.storage.local.set({ enabled: on });
+    document.documentElement.toggleAttribute("data-dubla-x", on);
     problem = "";
     if (on) {
       ensureAudio();
@@ -517,6 +520,7 @@
       ".row{display:flex;align-items:center;gap:8px}",
       "button{font:inherit;color:inherit;background:#3e4143;border:0;border-radius:6px;padding:4px 10px;cursor:pointer}",
       "button.on{background:#a435f0}",
+      ".mini{font:700 12px/1 system-ui,sans-serif;color:#fff;width:34px;height:34px;padding:0;box-shadow:0 2px 10px rgba(0,0,0,.35);touch-action:none}",
       ".grip{cursor:grab;opacity:.6;user-select:none;touch-action:none}",
       ".status{opacity:.85;flex:1}",
       ".panel{margin-top:8px;display:grid;gap:6px}",
@@ -533,6 +537,8 @@
     const status = make("span", "status");
     const gear = make("button", "gear", "⚙");
     gear.title = "Ajustes";
+    const fold = make("button", "fold", "–");
+    fold.title = "Minimizar";
     const panel = make("div", "panel");
     panel.hidden = true;
     const voiceLabel = make("label", "", "Voz ");
@@ -550,12 +556,16 @@
     origLabel.append(orig, origValue);
     const said = make("div", "said");
     panel.append(voiceLabel, origLabel, said);
-    row.append(grip, toggle, status, gear);
+    row.append(grip, toggle, status, gear, fold);
     box.append(row, panel);
-    root.append(style, box);
+    const mini = make("button", "mini", "DX");
+    box.hidden = settings.minimized;
+    mini.hidden = !settings.minimized;
+    root.append(style, box, mini);
     document.documentElement.appendChild(host);
 
     const place = (x, y) => {
+      host.style.left = "0px";
       const left = Math.max(0, Math.min(x, window.innerWidth - host.offsetWidth));
       const top = Math.max(0, Math.min(y, window.innerHeight - host.offsetHeight));
       Object.assign(host.style, { left: left + "px", top: top + "px", bottom: "auto" });
@@ -563,23 +573,40 @@
     };
     if (settings.position) place(settings.position[0], settings.position[1]);
     window.addEventListener("resize", () => { if (settings.position) place(settings.position[0], settings.position[1]); });
-    grip.addEventListener("pointerdown", (event) => {
+    let dragged = false;
+    [grip, mini].forEach((handle) => handle.addEventListener("pointerdown", (event) => {
       event.preventDefault();
-      const box = host.getBoundingClientRect();
-      const dx = event.clientX - box.left;
-      const dy = event.clientY - box.top;
-      grip.setPointerCapture(event.pointerId);
-      grip.onpointermove = (move) => { settings.position = place(move.clientX - dx, move.clientY - dy); };
-      grip.onpointerup = grip.onpointercancel = () => {
-        grip.onpointermove = null;
-        chrome.storage.local.set({ position: settings.position });
+      const rect = host.getBoundingClientRect();
+      const dx = event.clientX - rect.left;
+      const dy = event.clientY - rect.top;
+      dragged = false;
+      handle.setPointerCapture(event.pointerId);
+      handle.onpointermove = (move) => {
+        dragged = dragged || Math.abs(move.clientX - event.clientX) + Math.abs(move.clientY - event.clientY) > 3;
+        if (dragged) settings.position = place(move.clientX - dx, move.clientY - dy);
       };
-    });
+      handle.onpointerup = handle.onpointercancel = () => {
+        handle.onpointermove = null;
+        if (dragged) chrome.storage.local.set({ position: settings.position });
+      };
+    }));
 
     voice.value = settings.voice;
     orig.value = String(Math.round(settings.origVolume * 100));
     origValue.textContent = orig.value + "%";
     toggle.addEventListener("click", () => setEnabled(!settings.enabled));
+    const minimize = (on) => {
+      settings.minimized = on;
+      chrome.storage.local.set({ minimized: on });
+      box.hidden = on;
+      mini.hidden = !on;
+      if (settings.position) place(settings.position[0], settings.position[1]);
+    };
+    fold.addEventListener("click", () => minimize(true));
+    mini.addEventListener("click", () => {
+      if (!dragged) minimize(false);
+      dragged = false;
+    });
     gear.addEventListener("click", () => {
       panel.hidden = !panel.hidden;
       if (settings.position) place(settings.position[0], settings.position[1]);
@@ -595,7 +622,7 @@
       chrome.storage.local.set({ origVolume: settings.origVolume });
       if (settings.enabled) duck(true);
     });
-    return { toggle: toggle, status: status, said: said };
+    return { toggle: toggle, status: status, said: said, mini: mini };
   }
 
   ["pointerdown", "keydown"].forEach((name) => window.addEventListener(name, () => {
@@ -604,6 +631,7 @@
 
   chrome.storage.local.get(DEFAULTS, (stored) => {
     settings = Object.assign({}, DEFAULTS, stored);
+    document.documentElement.toggleAttribute("data-dubla-x", settings.enabled);
     ui = createUi();
     if (settings.enabled) ensureAudio();
     watchPage();

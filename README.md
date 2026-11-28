@@ -71,6 +71,10 @@ A dublagem continua ligada nas próximas aulas até você desligar.
 
 **Mudar o painel de lugar.** Arraste o painel pelo ⠿. Ele lembra a posição.
 
+**Minimizar.** O botão – no fim do painel deixa só um quadradinho DX, que fica roxo com a dublagem ligada. Clique nele para abrir o painel de novo, ou arraste para mudar de lugar. Ele continua minimizado nas próximas aulas.
+
+**Outra aba.** Com a dublagem ligada, a aula continua tocando e dublando quando você vai para outra aba ou outra janela. Alguns sites pausam o vídeo quando a aba sai da frente, então a extensão não deixa a página saber disso enquanto a dublagem estiver ligada. Com ela desligada, o site se comporta como sempre.
+
 **Controles do player.** Você pode pausar, voltar, avançar e mudar a velocidade (por exemplo, 1,5x) normalmente, e a dublagem acompanha. Em velocidades maiores, a voz também fica mais rápida.
 
 **Tela cheia.** O painel não aparece em tela cheia, então ligue a dublagem antes de entrar.
@@ -93,7 +97,7 @@ No Wistia (APIsec e outros), ela usa a legenda em pt-BR se houver, senão a em i
 Se outro curso usa o player do Wistia:
 
 1. Abra `extensao/manifest.json`.
-2. Acrescente o endereço do site na lista `"matches"`, por exemplo `"https://cursos.exemplo.com/*"`.
+2. Acrescente o endereço do site nas duas listas `"matches"`, por exemplo `"https://cursos.exemplo.com/*"`.
 3. Em `chrome://extensions`, clique em recarregar na extensão e recarregue a página da aula.
 
 ## Mensagens do painel
@@ -153,7 +157,7 @@ O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só acei
 ## Arquivos
 
 - `servidor.py`: servidor local que traduz e gera a voz.
-- `extensao/`: a extensão (`manifest.json`, `background.js` e `content.js`).
+- `extensao/`: a extensão (`manifest.json`, `background.js`, `content.js` e `visibility.js`, que impede o site de pausar o vídeo quando você troca de aba).
 - `instalar.sh`: instala e liga o servidor como serviço do usuário.
 
 ## Licença
