@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Servidor local da dublagem pt-BR ao vivo (usado pela extensão da Udemy).
+"""Servidor local do Dubla-X pt-BR, a extensão que dubla aulas ao vivo a partir das legendas.
 
 Recebe o texto de uma legenda, traduz com o Google, gera a fala com o edge-tts
-(as mesmas vozes do dub_ptbr) e devolve um WAV já no ritmo pedido pela extensão.
+e devolve um WAV já no ritmo pedido pela extensão.
 Só aceita conexões da própria máquina e pedidos vindos de extensões do Chrome."""
 import base64
 import collections
@@ -173,7 +173,7 @@ def main():
     except OSError as exc:
         sys.exit(f"Não consegui abrir a porta {PORT}: {exc}. O servidor já está rodando?")
     server.daemon_threads = True
-    print(f"Servidor da dublagem em http://127.0.0.1:{PORT} (Ctrl+C para parar)", flush=True)
+    print(f"Servidor do Dubla-X em http://127.0.0.1:{PORT} (Ctrl+C para parar)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

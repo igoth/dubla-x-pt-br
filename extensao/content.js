@@ -115,7 +115,7 @@
   function fail(error) {
     const message = String((error && error.message) || error);
     problem = /Failed to fetch|NetworkError|ECONNREFUSED/i.test(message)
-      ? "servidor desligado: rode systemctl --user start dublagem-udemy"
+      ? "servidor desligado: rode systemctl --user start dubla-x-pt-br"
       : "erro: " + message;
     log("erro", message);
     show();

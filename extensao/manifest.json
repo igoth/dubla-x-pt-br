@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Dublagem pt-BR ao vivo",
-  "version": "0.2.0",
-  "description": "Dubla aulas em português do Brasil, ao vivo, a partir das legendas: Udemy e cursos com player Wistia, como a APIsec University. Precisa do servidor local da dublagem.",
+  "name": "Dubla-X pt-BR",
+  "version": "0.3.0",
+  "description": "Dubla aulas em português do Brasil, ao vivo, a partir das legendas: Udemy e cursos com player Wistia, como a APIsec University. Precisa do servidor local do Dubla-X.",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage"

@@ -1,4 +1,4 @@
-# Dublagem pt-BR ao vivo
+# Dubla-X pt-BR
 
 Extensão para o Chrome (e navegadores baseados nele) que dubla aulas em português do Brasil enquanto você assiste. Ela lê a legenda da aula, manda cada fala para um servidor que roda no seu computador e toca a voz traduzida no tempo do vídeo, com o áudio original baixinho por baixo. É grátis: a tradução usa o Google Tradutor e a voz usa as vozes neurais do Microsoft Edge (edge-tts).
 
@@ -43,8 +43,8 @@ A extensão junta as linhas da legenda em frases, pede o áudio de cada frase co
 2. Baixe o projeto e instale o servidor como serviço do usuário. Depois disso, ele liga sozinho quando você entra no computador.
 
    ```bash
-   git clone https://github.com/igoth/dublagem-udemy.git ~/dublagem-udemy
-   cd ~/dublagem-udemy
+   git clone https://github.com/igoth/dubla-x-pt-br.git ~/dubla-x-pt-br
+   cd ~/dubla-x-pt-br
    ./instalar.sh
    ```
 
@@ -52,7 +52,7 @@ A extensão junta as linhas da legenda em frases, pede o áudio de cada frase co
    1. Abra `chrome://extensions` (no Brave, `brave://extensions`).
    2. Ligue o **Modo do desenvolvedor**, no canto superior direito.
    3. Clique em **Carregar sem compactação**.
-   4. Escolha a pasta `extensao` dentro do projeto, por exemplo `/home/<seu-usuário>/dublagem-udemy/extensao`. Na janela de arquivos, Ctrl+L deixa você colar o caminho.
+   4. Escolha a pasta `extensao` dentro do projeto, por exemplo `/home/<seu-usuário>/dubla-x-pt-br/extensao`. Na janela de arquivos, Ctrl+L deixa você colar o caminho.
 
 ## Como usar
 
@@ -107,8 +107,8 @@ Se outro curso usa o player do Wistia:
 
 ## Problemas comuns
 
-- **Servidor desligado.** Ligue com `systemctl --user start dublagem-udemy`. Para ver se ele está rodando: `systemctl --user status dublagem-udemy`.
-- **Ver o que o servidor está fazendo.** Rode `journalctl --user -u dublagem-udemy -f`. Cada linha mostra a duração da fala, quanto ela foi acelerada e o texto.
+- **Servidor desligado.** Ligue com `systemctl --user start dubla-x-pt-br`. Para ver se ele está rodando: `systemctl --user status dubla-x-pt-br`.
+- **Ver o que o servidor está fazendo.** Rode `journalctl --user -u dubla-x-pt-br -f`. Cada linha mostra a duração da fala, quanto ela foi acelerada e o texto.
 - **Ver o tempo de cada fala no navegador.** Abra F12 → Console, escolha o nível **Detalhado** (Verbose) e filtre por `[dublagem]`. Cada linha mostra o atraso da fala em relação ao vídeo.
 - **A voz não sai.** Clique uma vez na página ou no player: o navegador só libera o som depois de um clique.
 - **Mudou algum arquivo da extensão.** Clique em recarregar nela em `chrome://extensions` e recarregue a aula.
@@ -116,9 +116,9 @@ Se outro curso usa o player do Wistia:
 ## Atualizar
 
 ```bash
-cd ~/dublagem-udemy
+cd ~/dubla-x-pt-br
 git pull
-systemctl --user restart dublagem-udemy
+systemctl --user restart dubla-x-pt-br
 ```
 
 Depois, recarregue a extensão em `chrome://extensions`.
@@ -126,8 +126,8 @@ Depois, recarregue a extensão em `chrome://extensions`.
 ## Desinstalar
 
 ```bash
-systemctl --user disable --now dublagem-udemy
-rm ~/.config/systemd/user/dublagem-udemy.service
+systemctl --user disable --now dubla-x-pt-br
+rm ~/.config/systemd/user/dubla-x-pt-br.service
 ```
 
 Depois, remova a extensão em `chrome://extensions` e apague a pasta do projeto.

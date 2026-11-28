@@ -8,9 +8,9 @@ command -v ffmpeg >/dev/null || { echo "Falta o ffmpeg: sudo apt install ffmpeg"
 command -v edge-tts >/dev/null || [ -x "$HOME/.local/bin/edge-tts" ] || { echo "Falta o edge-tts: pipx install edge-tts"; exit 1; }
 
 mkdir -p "$HOME/.config/systemd/user"
-cat > "$HOME/.config/systemd/user/dublagem-udemy.service" <<EOF
+cat > "$HOME/.config/systemd/user/dubla-x-pt-br.service" <<EOF
 [Unit]
-Description=Dublagem pt-BR ao vivo (servidor local da extensão)
+Description=Dubla-X pt-BR (servidor local da extensão)
 StartLimitIntervalSec=60
 StartLimitBurst=5
 
@@ -24,13 +24,13 @@ WantedBy=default.target
 EOF
 
 systemctl --user daemon-reload
-systemctl --user enable dublagem-udemy.service
-systemctl --user restart dublagem-udemy.service
+systemctl --user enable dubla-x-pt-br.service
+systemctl --user restart dubla-x-pt-br.service
 sleep 1
-if systemctl --user is-active --quiet dublagem-udemy.service; then
-  echo "Servidor da dublagem rodando em http://127.0.0.1:47231"
+if systemctl --user is-active --quiet dubla-x-pt-br.service; then
+  echo "Servidor do Dubla-X rodando em http://127.0.0.1:47231"
   echo "Agora carregue a pasta $DIR/extensao em chrome://extensions (Carregar sem compactação)."
 else
-  echo "O servidor não subiu. Veja o motivo com: journalctl --user -u dublagem-udemy -n 50"
+  echo "O servidor não subiu. Veja o motivo com: journalctl --user -u dubla-x-pt-br -n 50"
   exit 1
 fi
