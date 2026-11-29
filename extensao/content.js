@@ -208,7 +208,7 @@
     while (cursor < blocks.length) {
       const block = blocks[cursor];
       if (block.start > now + 0.05) return;
-      if (now - block.start > MAX_LAG) {
+      if (now - block.start > Math.max(MAX_LAG, (block.end - block.start) / 2)) {
         log("pulei", block.start.toFixed(2));
         cursor++;
         continue;
