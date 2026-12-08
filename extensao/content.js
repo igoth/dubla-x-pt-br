@@ -117,8 +117,13 @@
 
   function fail(error) {
     const message = String((error && error.message) || error);
+    let offline = "servidor desligado: rode systemctl --user start dubla-x-pt-br";
+    if (window.DUBLA_X_WEB) offline = "o PC não respondeu: confira se ele está ligado e com o Dubla-X rodando";
+    else if (/Android/i.test(navigator.userAgent)) {
+      offline = "não achei o PC: abra http://IP-DO-PC:47231/dubla-x/parear neste navegador e espere aparecer Pronto";
+    }
     problem = /Failed to fetch|NetworkError|ECONNREFUSED/i.test(message)
-      ? "servidor desligado: rode systemctl --user start dubla-x-pt-br"
+      ? offline
       : (error && error.retryAfter ? "" : "erro: ") + message;
     log("erro", message);
     show();

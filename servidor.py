@@ -279,9 +279,15 @@ def pairing_page():
                 "conectada a este PC neste navegador.</p>"
                 "<p>Para dublar a Udemy no Quest, use um navegador que aceite extensões do Chrome, como o Titanium Browser.</p>"
                 "<ol><li><a class='botao' href='/dubla-x-pt-br.zip'>Baixar a extensão (ZIP)</a></li>"
-                "<li>No Titanium, abra as opções da Titanium Extension e instale o ZIP baixado.</li>"
-                "<li>Volte a esta página e recarregue. A extensão se conecta a este PC sozinha.</li>" + wolvic + "</ol>"
-                "<p><a href='/'>Ir para o player das aulas baixadas</a></p>")
+                "<li>No Titanium, instale o ZIP pelas opções da Titanium Extension, ou descompacte o ZIP e use "
+                "<b>Carregar sem compactação</b> em chrome://extensions.</li>"
+                "<li>Volte para esta página. Ela se recarrega sozinha e se conecta a este PC assim que a extensão "
+                "estiver instalada.</li>" + wolvic + "</ol>"
+                "<p><a href='/'>Ir para o player das aulas baixadas</a></p>"
+                "<script>setTimeout(function () { var box = document.getElementById('dubla-x-parear'), "
+                "tries = Number(sessionStorage.getItem('dublax-parear') || 0); "
+                "if (box && box.className !== 'ok' && tries < 60) { sessionStorage.setItem('dublax-parear', tries + 1); "
+                "location.reload(); } }, 5000);</script>")
 
 
 def android_zip():

@@ -164,7 +164,7 @@ O player funciona como o do PC: passa para a próxima aula sozinho, marca com �
 
 1. Instale no Quest o [Titanium Browser](https://github.com/jqssun/android-titanium-browser/releases), um navegador de código aberto baseado no Chromium que aceita extensões do Chrome. Ele não está na loja da Meta: instale o APK pela SideQuest ou com `adb install`, com o modo de desenvolvedor do Quest ligado.
 2. No Titanium, abra `http://IP-DO-PC:47231/dubla-x/parear`, digite o código e toque em **Baixar a extensão (ZIP)**. A mesma página tem um atalho no player das aulas, em **Udemy no Quest**.
-3. Nas opções da Titanium Extension, a extensão que já vem com o Titanium, instale o ZIP baixado. Volte para a página de pareamento e recarregue: ela mostra **Pronto: a extensão está conectada a este PC**.
+3. Nas opções da Titanium Extension, a extensão que já vem com o Titanium, instale o ZIP baixado. Outro jeito é descompactar o ZIP numa pasta e usar **Carregar sem compactação** em `chrome://extensions`, com o modo de desenvolvedor ligado. Depois volte para a página de pareamento: ela se recarrega sozinha e mostra **Pronto: a extensão está conectada a este PC**.
 4. Entre na Udemy pelo Titanium, abra uma aula e ligue **Dublar pt-BR**, como no PC.
 
 O servidor monta o ZIP na hora, então ele sempre traz a versão da extensão que está no PC. O Vivaldi para Android, a partir da versão 8.2, também aceita a extensão, mas pede a pasta descompactada em **Carregar sem compactação**. Para montar os pacotes no PC, rode `python3 empacotar.py`, que cria `dist/dubla-x-pt-br-android.zip`.
@@ -215,7 +215,7 @@ Se outro curso usa o player do Wistia:
 - **A voz não sai.** Clique uma vez na página ou no player: o navegador só libera o som depois de um clique.
 - **Mudou algum arquivo da extensão.** Clique em recarregar nela em `chrome://extensions` e recarregue a aula.
 - **O Quest não abre o endereço do PC.** Confira se os dois estão na mesma rede, se o modo Quest está ligado (`python3 servidor.py --quest` mostra o endereço certo) e se o firewall do PC libera a porta 47231.
-- **A extensão no Quest diz que o servidor está desligado.** O endereço do PC pode ter mudado. Abra a página de pareamento no novo endereço e recarregue.
+- **No Quest, o painel diz que não achou o PC.** A extensão ainda não está conectada a ele, ou o endereço do PC mudou. Abra a página de pareamento no Titanium, no endereço que `python3 servidor.py --quest` mostra, e espere aparecer **Pronto**.
 
 ## Atualizar
 
