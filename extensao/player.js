@@ -4,11 +4,13 @@
   const SAVE_EVERY = 5000;
   const SEEN = 0.9;
   const BACK = 3;
+  const WEB = Boolean(window.DUBLA_X_WEB);
   const order = new Intl.Collator("pt-BR", { numeric: true, sensitivity: "base" }).compare;
   const $ = (id) => document.getElementById(id);
   const stem = (name) => name.replace(/\.[^.]+$/, "");
   const count = (n, one, many) => n + " " + (n === 1 ? one : many);
   const pathOf = (lesson) => (lesson.video.webkitRelativePath || lesson.video.name).split("/").slice(1).join("/");
+  const heading = (text) => Object.assign(document.createElement("h3"), { textContent: text });
   const clock = (time) => {
     const s = Math.floor(time);
     const m = Math.floor(s / 60);
@@ -19,6 +21,9 @@
   let playing = 0;
   let picks = 0;
   let course = "";
+  let courseName = "";
+  let coursePath = "";
+  let browsed = "";
   let memory = { aula: "", tempo: 0, vistas: [] };
   let saved = 0;
 
@@ -59,6 +64,12 @@
     return result.sort((a, b) => order(a.video.webkitRelativePath || a.video.name, b.video.webkitRelativePath || b.video.name));
   }
 
+  function button(text, className, action) {
+    const element = Object.assign(document.createElement("button"), { textContent: text, className: className });
+    element.addEventListener("click", action);
+    return element;
+  }
+
   function render() {
     const nav = $("aulas");
     nav.textContent = "";
@@ -66,16 +77,16 @@
     lessons.forEach((lesson, index) => {
       if (lesson.folder !== group) {
         group = lesson.folder;
-        nav.appendChild(Object.assign(document.createElement("h3"), { textContent: group || "Aulas" }));
+        nav.appendChild(heading(group || "Aulas"));
       }
-      const item = Object.assign(document.createElement("button"), { textContent: stem(lesson.video.name) });
-      item.title = lesson.subtitles.length ? "Legenda: " + lesson.subtitles[0].file.name : "Sem legenda: não dá para dublar";
-      item.classList.toggle("sem", !lesson.subtitles.length);
-      item.classList.toggle("vista", memory.vistas.includes(pathOf(lesson)));
-      item.addEventListener("click", () => {
+      const item = button(stem(lesson.video.name), "", () => {
         const resume = pathOf(lesson) === memory.aula && !item.classList.contains("vista");
         play(index, 0, resume ? Math.max(0, memory.tempo - BACK) : 0);
       });
+      item.title = lesson.subtitles.length ? "Legenda: " + lesson.subtitles[0].file.name : "Sem legenda: não dá para dublar";
+      item.classList.toggle("sem", !lesson.subtitles.length);
+      item.classList.toggle("vista", memory.vistas.includes(pathOf(lesson)));
+      item.classList.toggle("atual", index === current);
       nav.appendChild(item);
       lesson.item = item;
     });
@@ -95,7 +106,8 @@
   function save(lesson, time) {
     if (!course) return;
     saved = Date.now();
-    Object.assign(memory, { aula: pathOf(lesson), tempo: Math.floor(time), total: lessons.length, quando: saved });
+    Object.assign(memory, { aula: pathOf(lesson), tempo: Math.floor(time), total: lessons.length, quando: saved, nome: courseName });
+    if (coursePath) memory.pasta = coursePath;
     chrome.storage.local.set({ ["curso:" + course]: memory });
   }
 
@@ -122,21 +134,24 @@
         .map((name) => Object.assign({ name: name.slice(6) }, all[name]))
         .sort((a, b) => b.quando - a.quando).slice(0, 10);
       if (!recent.length || lessons.length) return;
-      const nav = $("aulas");
-      nav.appendChild(Object.assign(document.createElement("h3"), { textContent: "Continue de onde parou" }));
+      const box = document.createDocumentFragment();
+      box.appendChild(heading("Continue de onde parou"));
       for (const entry of recent) {
-        const item = Object.assign(document.createElement("button"), { className: "recente", title: "Escolha a pasta deste curso para continuar" });
+        const item = button("", "recente", () => (WEB && entry.pasta ? openFolder(entry.pasta) : $("pasta").click()));
+        item.title = WEB && entry.pasta ? "Abrir este curso" : "Escolha a pasta deste curso para continuar";
         const day = new Date(entry.quando).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
         const where = stem(entry.aula.split("/").pop()) + " · " + clock(entry.tempo) + " · " + entry.vistas.length + " de " + entry.total + " vistas · " + day;
-        item.append(Object.assign(document.createElement("strong"), { textContent: entry.name }), document.createElement("br"),
+        item.append(Object.assign(document.createElement("strong"), { textContent: entry.nome || entry.name }), document.createElement("br"),
           Object.assign(document.createElement("small"), { textContent: where }));
-        item.addEventListener("click", () => $("pasta").click());
-        nav.appendChild(item);
+        box.appendChild(item);
       }
+      $("aulas").prepend(box);
     });
   }
 
-  const free = (video) => [video, ...video.querySelectorAll("track")].forEach((node) => URL.revokeObjectURL(node.src));
+  const free = (video) => [video, ...video.querySelectorAll("track")].forEach((node) => {
+    if (node.src.startsWith("blob:")) URL.revokeObjectURL(node.src);
+  });
 
   function unload() {
     const old = $("tela").querySelector("video");
@@ -147,7 +162,14 @@
   }
 
   async function read(file) {
-    const bytes = await file.arrayBuffer();
+    let bytes;
+    if (file.url) {
+      const response = await fetch(file.url);
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      bytes = await response.arrayBuffer();
+    } else {
+      bytes = await file.arrayBuffer();
+    }
     try {
       return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     } catch (error) {
@@ -176,12 +198,16 @@
     lesson.subtitles.forEach((sub, i) => select.add(new Option((sub.tag || "sem idioma") + " (" + sub.file.name.split(".").pop() + ")", String(i))));
     select.value = String(choice);
     select.disabled = lesson.subtitles.length < 2;
-    const video = Object.assign(document.createElement("video"), { controls: true, autoplay: autoplay, src: URL.createObjectURL(lesson.video) });
+    const video = Object.assign(document.createElement("video"), { controls: true, autoplay: autoplay, src: lesson.video.url || URL.createObjectURL(lesson.video) });
     const sub = lesson.subtitles[choice];
     if (sub) {
-      const track = Object.assign(document.createElement("track"), { kind: "subtitles", srclang: sub.lang, label: sub.tag || "sem idioma" });
-      track.src = URL.createObjectURL(new Blob([toVtt(await read(sub.file))], { type: "text/vtt" }));
-      video.appendChild(track);
+      try {
+        const track = Object.assign(document.createElement("track"), { kind: "subtitles", srclang: sub.lang, label: sub.tag || "sem idioma" });
+        track.src = URL.createObjectURL(new Blob([toVtt(await read(sub.file))], { type: "text/vtt" }));
+        video.appendChild(track);
+      } catch (error) {
+        $("resumo").textContent = "Não consegui ler a legenda " + sub.file.name + ": " + error.message;
+      }
     }
     if (token !== playing) return free(video);
     if (start) video.addEventListener("loadedmetadata", () => { video.currentTime = start; }, { once: true });
@@ -198,8 +224,7 @@
     $("tela").appendChild(video);
   }
 
-  $("pasta").addEventListener("change", (event) => {
-    const files = Array.from(event.target.files);
+  function open(files, key, name, folder) {
     const pick = ++picks;
     flush();
     playing++;
@@ -207,7 +232,9 @@
     $("titulo").textContent = "";
     $("legenda").textContent = "";
     $("legenda").disabled = true;
-    course = files.length ? (files[0].webkitRelativePath || "").split("/")[0] : "";
+    course = key;
+    courseName = name;
+    coursePath = folder;
     lessons = lessonsOf(files);
     current = -1;
     chrome.storage.local.get({ ["curso:" + course]: null }, (stored) => {
@@ -219,6 +246,61 @@
       play(last, 0, Math.max(0, memory.tempo - BACK), false);
       $("resumo").textContent += " · você parou em " + clock(memory.tempo) + " de " + stem(lessons[last].video.name);
     });
+  }
+
+  async function api(url) {
+    const response = await fetch(url);
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || "HTTP " + response.status);
+    return body;
+  }
+
+  async function openFolder(folder) {
+    $("resumo").textContent = "Lendo a pasta do curso…";
+    try {
+      const data = await api("/api/curso?p=" + encodeURIComponent(folder));
+      const files = data.arquivos.map((rel) => ({ name: rel.split("/").pop(), webkitRelativePath: data.nome + "/" + rel,
+        url: "/arquivo?p=" + encodeURIComponent(data.caminho + "/" + rel) }));
+      open(files, data.caminho, data.nome, data.caminho);
+    } catch (error) {
+      $("resumo").textContent = "Não consegui abrir o curso: " + error.message;
+    }
+  }
+
+  async function browse(folder) {
+    let data;
+    try {
+      data = await api("/api/pastas?p=" + encodeURIComponent(folder));
+    } catch (error) {
+      $("resumo").textContent = "Não consegui abrir a pasta: " + error.message;
+      return;
+    }
+    browsed = data.caminho || "";
+    const nav = $("aulas");
+    nav.textContent = "";
+    if (lessons.length) nav.appendChild(button("Voltar às aulas de " + courseName, "voltar", render));
+    if (data.caminho) {
+      nav.appendChild(heading(data.nome));
+      nav.appendChild(button(data.pai ? "Pasta de cima" : "Pastas dos cursos", "voltar", () => browse(data.pai)));
+      nav.appendChild(button("Abrir esta pasta como curso", "abrir", () => openFolder(data.caminho)));
+    } else {
+      nav.appendChild(heading("Pastas dos cursos no PC"));
+    }
+    data.pastas.forEach((entry) => nav.appendChild(button(entry.nome, "pasta", () => browse(entry.caminho))));
+    if (!data.caminho) {
+      nav.appendChild(heading("Udemy no Quest"));
+      nav.appendChild(button("Instalar a extensão e conectar ao PC", "link", () => { location.href = "/dubla-x/parear"; }));
+    }
+    if (!lessons.length) {
+      $("resumo").textContent = data.caminho ? "Entre na pasta do curso e toque em “Abrir esta pasta como curso”."
+        : "Escolha a pasta de um curso. Os vídeos vêm do PC pela rede de casa.";
+    }
+  }
+
+  $("pasta").addEventListener("change", (event) => {
+    const files = Array.from(event.target.files);
+    const name = files.length ? (files[0].webkitRelativePath || "").split("/")[0] : "";
+    open(files, name, name, "");
   });
   $("legenda").addEventListener("change", (event) => {
     const video = $("tela").querySelector("video");
@@ -231,5 +313,13 @@
   };
   $("lista").addEventListener("click", () => showList(document.body.classList.contains("sem-lista")));
   showList(localStorage.getItem("lista") !== "esconder");
-  showRecent();
+  if (WEB) {
+    document.body.classList.add("web");
+    document.querySelector("label.pick").hidden = true;
+    $("cursos").hidden = false;
+    $("cursos").addEventListener("click", () => browse(browsed));
+    browse("").then(showRecent);
+  } else {
+    showRecent();
+  }
 })();
