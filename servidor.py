@@ -42,6 +42,7 @@ TRIM = ("silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,
 VIDEOS = (".mp4", ".m4v", ".webm", ".mkv", ".mov")
 SUBTITLES = (".srt", ".vtt")
 EXTENSIONS = ("chrome-extension://", "moz-extension://")
+SKIP = ("lost+found", "$recycle.bin", "system volume information")
 CONFIG = os.path.expanduser("~/.config/dubla-x-pt-br/quest.json")
 HERE = os.path.dirname(os.path.abspath(__file__))
 XPI = os.path.join(HERE, "dist", "dubla-x-pt-br.xpi")
@@ -65,6 +66,7 @@ translate_lock = threading.Lock()
 pause = {"until": 0.0, "seconds": 0, "reason": ""}
 quest = {}
 failures = collections.defaultdict(list)
+config_lock = threading.Lock()
 
 
 class Paused(Exception):
@@ -194,18 +196,45 @@ def roots():
     return [os.path.realpath(folder) for folder in quest.get("pastas", [])]
 
 
+def places():
+    home = os.path.realpath(os.path.expanduser("~"))
+    user = os.path.basename(home)
+    found = [home]
+    for base in (f"/run/media/{user}", f"/media/{user}", "/media", "/mnt"):
+        try:
+            with os.scandir(base) as entries:
+                found += [entry.path for entry in entries
+                          if entry.name != user and readable(entry.name) and os.path.ismount(entry.path)]
+        except OSError:
+            pass
+    result = []
+    for path in found:
+        real = os.path.realpath(path)
+        if real not in result and os.path.isdir(real):
+            result.append(real)
+    return result
+
+
+def place_label(real):
+    return "Pasta pessoal" if real == os.path.realpath(os.path.expanduser("~")) else os.path.basename(real) or real
+
+
 def label(root):
     parent, name = os.path.split(root.rstrip(os.sep))
     return f"{os.path.basename(parent)} › {name}" if os.path.basename(parent) else (name or root)
 
 
-def inside(path):
+def within(path, bases):
     real = os.path.realpath(path) if path else ""
-    for root in roots():
-        if real == root or real.startswith(root.rstrip(os.sep) + os.sep):
-            if not any(part.startswith(".") for part in os.path.relpath(real, root).split(os.sep) if part != "."):
+    for base in bases:
+        if real == base or real.startswith(base.rstrip(os.sep) + os.sep):
+            if not any(part.startswith(".") for part in os.path.relpath(real, base).split(os.sep) if part != "."):
                 return real
     return None
+
+
+def inside(path):
+    return within(path, roots())
 
 
 def natural(text):
@@ -215,7 +244,7 @@ def natural(text):
 def readable(name):
     try:
         name.encode("utf-8")
-        return not name.startswith(".")
+        return not name.startswith(".") and name.lower() not in SKIP
     except UnicodeEncodeError:
         return False
 
@@ -237,6 +266,67 @@ def folders(path):
                 videos += 1
     return {"nome": os.path.basename(real), "caminho": real, "pai": "" if real in roots() else os.path.dirname(real),
             "videos": videos, "pastas": [{"nome": name, "caminho": os.path.join(real, name)} for name in sorted(names, key=natural)]}
+
+
+def browse_places(path):
+    bases, pinned = places(), roots()
+    if not path:
+        return {"lugares": [{"nome": place_label(base), "caminho": base, "fixada": base in pinned} for base in bases]}
+    real = within(path, bases)
+    if not real or not os.path.isdir(real):
+        raise LookupError("esta pasta não pode ser aberta pelo Quest")
+    names, videos = [], 0
+    try:
+        with os.scandir(real) as entries:
+            for entry in entries:
+                try:
+                    if not readable(entry.name):
+                        continue
+                    if entry.is_dir() and within(entry.path, bases):
+                        names.append(entry.name)
+                    elif entry.name.lower().endswith(VIDEOS):
+                        videos += 1
+                except OSError:
+                    continue
+    except PermissionError:
+        raise LookupError("o PC não deixa ler esta pasta")
+    return {"nome": place_label(real) if real in bases else os.path.basename(real), "caminho": real,
+            "pai": "" if real in bases else os.path.dirname(real), "videos": videos, "fixada": real in pinned,
+            "pastas": [{"nome": name, "caminho": os.path.join(real, name)} for name in sorted(names, key=natural)]}
+
+
+def save_quest():
+    os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
+    temp = CONFIG + ".tmp"
+    with os.fdopen(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as fh:
+        json.dump(quest, fh, ensure_ascii=False, indent=2)
+    os.replace(temp, CONFIG)
+
+
+def pin(path):
+    real = within(path, places())
+    if not real or not os.path.isdir(real):
+        raise LookupError("esta pasta não pode ser fixada")
+    with config_lock:
+        if real not in roots():
+            quest["pastas"] = quest.get("pastas", []) + [real]
+            save_quest()
+    print(f"{time.strftime('%H:%M:%S')} pasta fixada pelo Quest: {real}", flush=True)
+    return folders("")
+
+
+def unpin(path):
+    real = os.path.realpath(path) if path else ""
+    with config_lock:
+        left = [folder for folder in quest.get("pastas", []) if os.path.realpath(folder) != real]
+        if len(left) == len(quest.get("pastas", [])):
+            raise LookupError("esta pasta não está fixada")
+        if not left:
+            raise ValueError("deixe pelo menos uma pasta fixada")
+        quest["pastas"] = left
+        save_quest()
+    print(f"{time.strftime('%H:%M:%S')} pasta desafixada pelo Quest: {real}", flush=True)
+    return folders("")
 
 
 def course(path):
@@ -380,6 +470,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, folders(where))
             if url.path == "/api/curso":
                 return self.reply(200, course(where))
+            if url.path == "/api/lugares":
+                return self.reply(200, browse_places(where))
             if url.path == "/arquivo":
                 return self.stream(where)
             if url.path == "/dubla-x/parear":
@@ -461,10 +553,32 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def change_pins(self, path):
+        if not quest or not self.may_view():
+            return self.reply(401, {"error": "digite o código do PC primeiro"})
+        length = int(self.headers.get("Content-Length") or 0)
+        if not 0 < length <= 4096:
+            return self.reply(413, {"error": "pedido grande demais"})
+        try:
+            body = json.loads(self.rfile.read(length))
+        except ValueError:
+            return self.reply(400, {"error": "pedido inválido"})
+        where = body.get("caminho") if isinstance(body, dict) else None
+        if not isinstance(where, str) or not where:
+            return self.reply(400, {"error": "diga a pasta"})
+        try:
+            return self.reply(200, pin(where) if path == "/api/fixar" else unpin(where))
+        except LookupError as exc:
+            return self.reply(403, {"error": str(exc)})
+        except ValueError as exc:
+            return self.reply(409, {"error": str(exc)})
+
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
         if path == "/entrar":
             return self.login()
+        if path in ("/api/fixar", "/api/desafixar"):
+            return self.change_pins(path)
         if path != "/speak" or not self.may_dub():
             return self.reply(403, {"error": "não permitido"})
         length = int(self.headers.get("Content-Length") or 0)

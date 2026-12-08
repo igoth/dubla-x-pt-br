@@ -255,6 +255,61 @@
     return body;
   }
 
+  async function post(url, body) {
+    const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
+    return result;
+  }
+
+  async function places(folder) {
+    let data;
+    try {
+      data = await api("/api/lugares?p=" + encodeURIComponent(folder));
+    } catch (error) {
+      $("resumo").textContent = "Não consegui abrir a pasta: " + error.message;
+      return;
+    }
+    const nav = $("aulas");
+    nav.textContent = "";
+    if (lessons.length) nav.appendChild(button("Voltar às aulas de " + courseName, "voltar", render));
+    nav.appendChild(button("Voltar às pastas fixadas", "voltar", () => browse("")));
+    if (!data.caminho) {
+      nav.appendChild(heading("Discos e pastas do PC"));
+      data.lugares.forEach((entry) => nav.appendChild(button(entry.nome + (entry.fixada ? " (fixada)" : ""), "pasta", () => places(entry.caminho))));
+      $("resumo").textContent = "Entre na pasta que você quer ver no Quest e toque em “Fixar esta pasta”.";
+      return;
+    }
+    nav.appendChild(heading(data.nome));
+    nav.appendChild(button(data.pai ? "Pasta de cima" : "Discos e pastas do PC", "voltar", () => places(data.pai)));
+    if (data.fixada) nav.appendChild(button("Esta pasta já está fixada: abrir", "abrir", () => browse(data.caminho)));
+    else nav.appendChild(button("Fixar esta pasta", "fixar", () => pin(data.caminho, data.nome)));
+    data.pastas.forEach((entry) => nav.appendChild(button(entry.nome, "pasta", () => places(entry.caminho))));
+    $("resumo").textContent = (data.videos ? count(data.videos, "vídeo", "vídeos") + " nesta pasta. " : "")
+      + "Fixe a pasta para ela aparecer entre as pastas do PC.";
+  }
+
+  async function pin(folder, name) {
+    try {
+      await post("/api/fixar", { caminho: folder });
+      await browse("");
+      $("resumo").textContent = "Pasta fixada: " + name + ".";
+    } catch (error) {
+      $("resumo").textContent = "Não consegui fixar a pasta: " + error.message;
+    }
+  }
+
+  async function unpin(folder, name) {
+    if (!confirm("Desafixar " + name + "? Os arquivos continuam no PC, só deixam de aparecer aqui.")) return;
+    try {
+      await post("/api/desafixar", { caminho: folder });
+      await browse("");
+      $("resumo").textContent = "Pasta desafixada: " + name + ".";
+    } catch (error) {
+      $("resumo").textContent = "Não consegui desafixar a pasta: " + error.message;
+    }
+  }
+
   async function openFolder(folder) {
     $("resumo").textContent = "Lendo a pasta do curso…";
     try {
@@ -281,19 +336,21 @@
     if (lessons.length) nav.appendChild(button("Voltar às aulas de " + courseName, "voltar", render));
     if (data.caminho) {
       nav.appendChild(heading(data.nome));
-      nav.appendChild(button(data.pai ? "Pasta de cima" : "Pastas dos cursos", "voltar", () => browse(data.pai)));
+      nav.appendChild(button(data.pai ? "Pasta de cima" : "Pastas fixadas do PC", "voltar", () => browse(data.pai)));
       nav.appendChild(button("Abrir esta pasta como curso", "abrir", () => openFolder(data.caminho)));
+      if (!data.pai) nav.appendChild(button("Desafixar esta pasta", "desafixar", () => unpin(data.caminho, data.nome)));
     } else {
-      nav.appendChild(heading("Pastas dos cursos no PC"));
+      nav.appendChild(heading("Pastas fixadas do PC"));
     }
     data.pastas.forEach((entry) => nav.appendChild(button(entry.nome, "pasta", () => browse(entry.caminho))));
     if (!data.caminho) {
+      nav.appendChild(button("Fixar outra pasta do PC", "fixar", () => places("")));
       nav.appendChild(heading("Udemy no Quest"));
       nav.appendChild(button("Instalar a extensão e conectar ao PC", "link", () => { location.href = "/dubla-x/parear"; }));
     }
     if (!lessons.length) {
       $("resumo").textContent = data.caminho ? "Entre na pasta do curso e toque em “Abrir esta pasta como curso”."
-        : "Escolha a pasta de um curso. Os vídeos vêm do PC pela rede de casa.";
+        : "Escolha a pasta de um curso. Os vídeos vêm do PC pela rede de casa. Para um curso guardado neste aparelho, toque em “Pasta deste aparelho”.";
     }
   }
 
@@ -315,7 +372,10 @@
   showList(localStorage.getItem("lista") !== "esconder");
   if (WEB) {
     document.body.classList.add("web");
-    document.querySelector("label.pick").hidden = true;
+    const pick = document.querySelector("label.pick");
+    pick.firstChild.nodeValue = "Pasta deste aparelho";
+    pick.title = "Abrir um curso guardado neste aparelho, como o Quest";
+    $("cursos").textContent = "Cursos do PC";
     $("cursos").hidden = false;
     $("cursos").addEventListener("click", () => browse(browsed));
     browse("").then(showRecent);

@@ -134,7 +134,7 @@ O navegador do Quest só instala extensões da loja da Meta, e o Chrome de Andro
 - **Aulas baixadas:** o servidor do PC mostra o player das aulas para a rede de casa. Funciona em qualquer navegador do Quest, sem instalar nada no óculos.
 - **Udemy e APIsec:** a extensão roda num navegador de Android que aceita extensões do Chrome, como o Titanium Browser, e usa o servidor do PC pela rede.
 
-O Quest e o PC precisam estar na mesma rede.
+O Quest e o PC precisam estar na mesma rede, com o PC ligado, porque é ele que traduz e gera a voz. Isso vale também para os cursos guardados no próprio Quest.
 
 ### Ligar o modo Quest
 
@@ -144,7 +144,7 @@ No PC, diga as pastas onde ficam os cursos:
 python3 ~/dubla-x-pt-br/servidor.py --quest "/media/cursos" ~/Downloads/Cursos
 ```
 
-O comando reinicia o servidor e mostra o endereço do PC e um código de 6 números, por exemplo `http://192.168.1.25:47231` e `135790`. A partir daí o servidor também atende a rede de casa, mas só mostra as aulas para quem digitar o código, e só as das pastas escolhidas. Depois de 5 códigos errados, o aparelho espera 15 minutos para tentar de novo.
+O comando reinicia o servidor e mostra o endereço do PC e um código de 6 números, por exemplo `http://192.168.1.25:47231` e `135790`. A partir daí o servidor também atende a rede de casa, mas só mostra as aulas para quem digitar o código, e só as das pastas fixadas. Pelo próprio Quest dá para fixar outras pastas da sua pasta pessoal ou dos discos do PC. Depois de 5 códigos errados, o aparelho espera 15 minutos para tentar de novo.
 
 - `python3 servidor.py --quest` mostra de novo o endereço e o código.
 - `python3 servidor.py --quest --novo-codigo` troca o código e desconecta todos os aparelhos.
@@ -159,6 +159,10 @@ Se o PC tiver firewall ligado, libere a porta 47231 para a rede de casa, por exe
 3. Ligue **Dublar pt-BR** no painel e toque numa aula.
 
 O player funciona como o do PC: passa para a próxima aula sozinho, marca com ✓ as aulas vistas, tem o botão ☰ e a lista **Continue de onde parou**, que aqui reabre o curso direto, sem escolher a pasta de novo. O progresso fica guardado no navegador do Quest. O vídeo vem do PC pela rede, sem cópia.
+
+**Fixar mais pastas do PC.** Na lista de pastas, toque em **Fixar outra pasta do PC**. Aparecem a sua pasta pessoal e os discos ligados no PC; entre na pasta que quiser e toque em **Fixar esta pasta**. Para tirar uma pasta da lista, abra a pasta fixada e toque em **Desafixar esta pasta**. Os arquivos continuam no PC, e pastas ocultas não aparecem.
+
+**Cursos guardados no Quest.** Toque em **Pasta deste aparelho** e escolha a pasta do curso. O vídeo toca do próprio Quest e a dublagem vem do PC. O navegador não guarda o acesso à pasta, então escolha a pasta de novo quando voltar ao curso: o player lembra onde você parou.
 
 ### Udemy no Quest
 
@@ -239,7 +243,7 @@ Depois, remova a extensão em `chrome://extensions` e apague a pasta do projeto.
 
 ## Privacidade
 
-O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. No modo Quest, ele também escuta na rede de casa, mas só mostra as aulas e só gera voz para quem digitou o código, e só lê as pastas escolhidas, sem sair delas por atalhos nem mostrar arquivos ocultos. A extensão do Quest recebe uma chave secreta na página de pareamento. Não abra a porta 47231 no roteador: o modo Quest é para a rede de casa, não para a internet. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. As traduções ficam guardadas só no seu computador, em `~/.cache/dubla-x-pt-br/traducoes.jsonl`, e você pode apagar esse arquivo quando quiser. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz. Nas aulas baixadas, o vídeo e a legenda são lidos do disco, e só o texto da legenda sai do computador, como nos sites. O progresso dos cursos fica guardado só no navegador. O Whisper roda no seu computador, então o áudio das aulas não sai dele.
+O servidor só escuta no próprio computador (127.0.0.1, porta 47231) e só aceita pedidos de extensões do navegador. Páginas da internet que tentam usá-lo recebem erro 403. No modo Quest, ele também escuta na rede de casa, mas só mostra as aulas e só gera voz para quem digitou o código, e só entrega vídeos e legendas das pastas fixadas, sem sair delas por atalhos nem mostrar arquivos ocultos. Quem tem o código também pode navegar pelas pastas da sua pasta pessoal e dos discos ligados para fixar outras, então guarde o código só para você. A extensão do Quest recebe uma chave secreta na página de pareamento. Não abra a porta 47231 no roteador: o modo Quest é para a rede de casa, não para a internet. O texto da legenda é enviado ao Google Tradutor e ao serviço de voz da Microsoft usado pelo edge-tts. As traduções ficam guardadas só no seu computador, em `~/.cache/dubla-x-pt-br/traducoes.jsonl`, e você pode apagar esse arquivo quando quiser. O seu login na Udemy só é usado para ler a legenda da aula aberta, do mesmo jeito que o próprio site faz. Nas aulas baixadas, o vídeo e a legenda são lidos do disco, e só o texto da legenda sai do computador, como nos sites. O progresso dos cursos fica guardado só no navegador. O Whisper roda no seu computador, então o áudio das aulas não sai dele.
 
 ## Limitações
 
