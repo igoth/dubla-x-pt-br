@@ -194,6 +194,11 @@ def roots():
     return [os.path.realpath(folder) for folder in quest.get("pastas", [])]
 
 
+def label(root):
+    parent, name = os.path.split(root.rstrip(os.sep))
+    return f"{os.path.basename(parent)} › {name}" if os.path.basename(parent) else (name or root)
+
+
 def inside(path):
     real = os.path.realpath(path) if path else ""
     for root in roots():
@@ -217,7 +222,7 @@ def readable(name):
 
 def folders(path):
     if not path:
-        return {"pastas": [{"nome": os.path.basename(root) or root, "caminho": root} for root in roots() if os.path.isdir(root)]}
+        return {"pastas": [{"nome": label(root), "caminho": root} for root in roots() if os.path.isdir(root)]}
     real = inside(path)
     if not real or not os.path.isdir(real):
         raise LookupError("esta pasta não está entre as pastas dos cursos")
