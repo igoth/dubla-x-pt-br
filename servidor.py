@@ -216,7 +216,11 @@ def places():
 
 
 def place_label(real):
-    return "Pasta pessoal" if real == os.path.realpath(os.path.expanduser("~")) else os.path.basename(real) or real
+    if real == os.path.realpath(os.path.expanduser("~")):
+        return "Pasta pessoal"
+    if os.path.isdir(os.path.join(real, "Windows")) and os.path.isdir(os.path.join(real, "Users")):
+        return "Disco do Windows"
+    return os.path.basename(real) or real
 
 
 def label(root):
